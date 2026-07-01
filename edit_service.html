@@ -1,0 +1,215 @@
+{% extends "admin_layout.html" %}
+{% block title %}Edito — {{ service.name }}{% endblock %}
+{% block page_title %}Edito Shërbimin{% endblock %}
+
+{% block head %}
+<style>
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px;
+    max-width: 620px;
+  }
+
+  /* ── BREADCRUMB ── */
+  .breadcrumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; color: #444; margin-bottom: 24px;
+  }
+  .breadcrumb a { color: #555; text-decoration: none; transition: color .2s; }
+  .breadcrumb a:hover { color: #aaa; }
+  .breadcrumb .sep { color: var(--border); }
+  .breadcrumb .current { color: #888; }
+
+  .form-section-title {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: .12em;
+    text-transform: uppercase; color: #444;
+    margin-bottom: 18px; margin-top: 28px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .form-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .form-section-title:first-of-type { margin-top: 0; }
+
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; }
+  .field label {
+    font-size: 0.75rem; font-weight: 700; color: #555;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .field input, .field select, .field textarea {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 11px 14px;
+    color: #e0e0e0; font-size: 0.9rem;
+    font-family: inherit; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26,115,232,.15);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: var(--surface); }
+
+  /* ── TYPE BADGE ── */
+  .type-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 16px; border-radius: 20px; margin-bottom: 22px;
+    font-size: 0.78rem; font-weight: 700;
+  }
+  .badge-insurance {
+    background: rgba(255,193,7,.1); border: 1px solid rgba(255,193,7,.25); color: #ffc107;
+  }
+  .badge-extra {
+    background: rgba(99,179,237,.1); border: 1px solid rgba(99,179,237,.25); color: #63b3ed;
+  }
+
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid var(--bg);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info .toggle-title { font-size: 0.85rem; font-weight: 600; color: #ccc; }
+  .toggle-info .toggle-sub   { font-size: 0.75rem; color: #444; margin-top: 2px; }
+  .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { display: none; }
+  .slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 24px;
+    cursor: pointer; transition: background .2s;
+  }
+  .slider::before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    left: 3px; top: 3px; background: #fff; border-radius: 50%;
+    transition: transform .2s, background .2s;
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(18px); background: #1a73e8; }
+
+  .hint { font-size: 0.72rem; color: #444; margin-top: 4px; }
+
+  /* ── ACTIONS ── */
+  .form-actions {
+    display: flex; gap: 10px; justify-content: space-between; align-items: center;
+    margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--bg);
+  }
+  .form-actions-right { display: flex; gap: 10px; }
+  .btn-cancel {
+    padding: 11px 22px; border-radius: 9px;
+    background: var(--bg); border: 1px solid var(--border);
+    color: #666; font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    display: flex; align-items: center; transition: background .2s;
+  }
+  .btn-cancel:hover { background: var(--border); color: #aaa; }
+  .btn-save {
+    padding: 11px 28px; border-radius: 9px;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    border: none; color: #fff; font-size: 0.85rem;
+    font-weight: 800; letter-spacing: .04em; cursor: pointer;
+    transition: all .2s; box-shadow: 0 4px 14px rgba(26,115,232,.3);
+  }
+  .btn-save:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,115,232,.4); }
+  .btn-danger {
+    padding: 11px 18px; border-radius: 9px;
+    background: rgba(220,50,50,.08); border: 1px solid rgba(220,50,50,.2);
+    color: #f66; font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; transition: background .2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-danger:hover { background: rgba(220,50,50,.16); }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 500px) { .field-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- breadcrumb -->
+<div class="breadcrumb">
+  <a href="{{ url_for('admin_services') }}">Shërbimet</a>
+  <span class="sep">›</span>
+  <span class="current">{{ service.name }}</span>
+</div>
+
+<div class="form-card">
+
+  <!-- type badge -->
+  {% set stype = service.service_type if service.service_type else 'insurance' %}
+  {% if stype == 'extra' %}
+    <div class="type-badge badge-extra">⚙️ Opsion Shtesë</div>
+  {% else %}
+    <div class="type-badge badge-insurance">🛡️ Sigurimi</div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('edit_service', service_id=service.id) }}">
+    <input type="hidden" name="service_type" value="{{ stype }}">
+
+    <!-- ── INFO BAZË ── -->
+    <div class="form-section-title">Informacioni Bazë</div>
+
+    <div class="field">
+      <label>Emri *</label>
+      <input type="text" name="name" value="{{ service.name }}" required>
+    </div>
+
+    <div class="field">
+      <label>Përshkrimi</label>
+      <textarea name="description">{{ service.description or '' }}</textarea>
+    </div>
+
+    <!-- ── ÇMIMI & KUSHTET ── -->
+    <div class="form-section-title">Çmimi & Kushtet</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Çmimi (LEK){% if stype == 'insurance' %} / ditë{% endif %}</label>
+        <input type="number" name="price" step="0.01" min="0"
+               value="{{ service.price }}">
+        <span class="hint">Vendos 0 nëse është falas</span>
+      </div>
+      <div class="field">
+        <label>{% if stype == 'extra' %}Lloji i tarifës{% else %}Franshizë (Excess){% endif %}</label>
+        {% if stype == 'extra' %}
+        <select name="excess">
+          <option value="/ ditë"      {% if service.excess == '/ ditë' %}selected{% endif %}">/ ditë</option>
+          <option value="Tarifë fikse"{% if service.excess == 'Tarifë fikse' %}selected{% endif %}>Tarifë fikse</option>
+          <option value="Falas"       {% if service.excess == 'Falas' %}selected{% endif %}>Falas</option>
+          <option value="—"           {% if not service.excess or service.excess == '—' %}selected{% endif %}>—</option>
+        </select>
+        {% else %}
+        <input type="text" name="excess" value="{{ service.excess or '' }}"
+               placeholder="p.sh. 500 €">
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ── OPSIONET (vetëm për insurance) ── -->
+    {% if stype == 'insurance' %}
+    <div class="form-section-title">Opsionet</div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-title">Rekomanduar (Top)</div>
+        <div class="toggle-sub">Shfaqet me badge ⭐ dhe i pari në listë</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="recommended" value="1"
+               {% if service.recommended %}checked{% endif %}>
+        <span class="slider"></span>
+      </label>
+    </div>
+    {% else %}
+    <input type="hidden" name="recommended" value="0">
+    {% endif %}
+
+    <!-- ── ACTIONS ── -->
+    <div class="form-actions">
+      <form method="POST" action="{{ url_for('delete_service', service_id=service.id) }}"
+            onsubmit="return confirm('Fshi « {{ service.name }} »?')" style="margin:0;">
+        <button type="submit" class="btn-danger">🗑 Fshi</button>
+      </form>
+      <div class="form-actions-right">
+        <a href="{{ url_for('admin_services') }}{% if stype == 'extra' %}?tab=extra{% endif %}" class="btn-cancel">Anulo</a>
+        <button type="submit" class="btn-save">Ruaj Ndryshimet →</button>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

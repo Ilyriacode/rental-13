@@ -1,0 +1,554 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Rezervimi #{{ r.id }}{% endblock %}
+{% block page_title %}📋 Rezervimi #{{ r.id }}{% endblock %}
+
+{% block head %}
+<style>
+@media(max-width:600px){
+  .sa-table-wrap{overflow-x:auto;}
+  .sa-table{min-width:480px;}
+  .sa-form-row{grid-template-columns:1fr!important;}
+}
+</style>
+<style>
+.back-btn {
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 18px;border-radius:8px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border2);
+  color:var(--muted);font-size:13px;font-weight:600;
+  text-decoration:none;transition:all .15s;margin-bottom:20px;
+}
+.back-btn:hover{border-color:var(--orange);color:var(--orange);}
+
+.detail-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;
+}
+.detail-grid-3 {
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;
+}
+@media(max-width:900px){
+  .detail-grid,.detail-grid-3{grid-template-columns:1fr;}
+}
+
+.info-card {
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:20px;
+}
+.info-card-title {
+  font-size:10px;color:var(--orange);text-transform:uppercase;
+  letter-spacing:2px;font-weight:700;margin-bottom:16px;
+  padding-bottom:10px;border-bottom:1px solid var(--border);
+}
+.info-row {
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:9px 0;border-bottom:1px solid var(--border2);gap:12px;
+}
+.info-row:last-child{border-bottom:none;padding-bottom:0;}
+.info-lbl{font-size:12px;color:var(--muted);font-weight:500;flex-shrink:0;}
+.info-val{font-size:13px;color:var(--text);font-weight:600;text-align:right;}
+.info-val.orange{color:var(--orange);}
+.info-val.green{color:var(--green);}
+.info-val.blue{color:var(--blue);}
+.info-val.yellow{color:var(--yellow);}
+
+.car-photo {
+  width:100%;height:180px;object-fit:cover;
+  border-radius:10px;border:1px solid var(--border);
+  margin-bottom:14px;display:block;
+}
+.no-photo {
+  width:100%;height:180px;background:var(--card2);
+  border-radius:10px;border:1px dashed var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;margin-bottom:14px;
+}
+
+.status-badge {
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;
+}
+.s-paid,.s-confirmed   {background:rgba(0,229,160,0.12);color:var(--green);}
+.s-pending             {background:rgba(255,217,61,0.12);color:var(--yellow);}
+.s-cash                {background:rgba(77,184,255,0.12);color:var(--blue);}
+.s-cancelled           {background:rgba(255,77,109,0.12);color:var(--red);}
+
+.total-box {
+  background:linear-gradient(135deg,rgba(255,107,0,0.08),rgba(255,140,0,0.04));
+  border:1px solid rgba(255,107,0,0.25);
+  border-radius:12px;padding:20px;margin-top:16px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.total-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700;}
+.total-amount{font-size:32px;font-weight:800;color:var(--orange);}
+
+.svc-tag {
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;margin:3px;
+  background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.2);color:var(--purple);
+}
+.ext-tag {
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;margin:3px;
+  background:rgba(77,184,255,0.1);border:1px solid rgba(77,184,255,0.2);color:var(--blue);
+}
+
+.act-row {
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;
+}
+.btn-action {
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;
+  text-decoration:none;transition:all .15s;border:none;cursor:pointer;font-family:inherit;
+}
+.btn-orange-a{background:rgba(255,107,0,0.15);border:1px solid rgba(255,107,0,0.4);color:var(--orange);}
+.btn-orange-a:hover{background:rgba(255,107,0,0.25);}
+.btn-blue-a{background:rgba(77,184,255,0.12);border:1px solid rgba(77,184,255,0.35);color:var(--blue);}
+.btn-blue-a:hover{background:rgba(77,184,255,0.22);}
+.btn-red-a{background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.35);color:var(--red);}
+.btn-red-a:hover{background:rgba(255,77,109,0.22);}
+
+.pay-breakdown {
+  display:flex;flex-direction:column;gap:6px;margin-top:10px;
+}
+.pay-line {
+  display:flex;justify-content:space-between;
+  font-size:12px;color:var(--muted);padding:5px 0;
+  border-bottom:1px solid var(--border2);
+}
+.pay-line:last-child{border-bottom:none;}
+.pay-line .val{color:var(--text);font-weight:600;}
+.pay-line.total-line .val{color:var(--orange);font-size:15px;font-weight:800;}
+.pay-line.paid-line  .val{color:var(--green);}
+.pay-line.rem-line   .val{color:var(--yellow);}
+
+/* ── EDIT PANEL ── */
+.edit-panel {
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:24px;margin-top:16px;
+  display:none;
+}
+.edit-panel.open { display:block; }
+.edit-panel-title {
+  font-size:10px;color:var(--orange);text-transform:uppercase;
+  letter-spacing:2px;font-weight:700;margin-bottom:20px;
+  padding-bottom:10px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+}
+.edit-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:4px;
+}
+.edit-grid-3 {
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:4px;
+}
+@media(max-width:700px){
+  .edit-grid,.edit-grid-3{grid-template-columns:1fr;}
+}
+.edit-section {
+  grid-column:1/-1;
+  font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;
+  letter-spacing:1.5px;margin:14px 0 2px;
+  padding-bottom:6px;border-bottom:1px solid var(--border2);
+}
+.edit-group{display:flex;flex-direction:column;gap:5px;}
+.edit-group label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.edit-group input,
+.edit-group select,
+.edit-group textarea {
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  color:var(--text);font-size:13px;font-weight:500;
+  outline:none;transition:border-color .15s;font-family:inherit;
+  width:100%;box-sizing:border-box;
+}
+.edit-group input:focus,
+.edit-group select:focus,
+.edit-group textarea:focus {border-color:var(--orange);}
+.edit-group textarea{resize:vertical;min-height:70px;}
+.edit-actions{
+  display:flex;gap:10px;flex-wrap:wrap;
+  margin-top:20px;padding-top:16px;border-top:1px solid var(--border);
+}
+.btn-save{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 24px;border-radius:8px;font-size:13px;font-weight:700;
+  background:var(--orange);color:#fff;border:none;cursor:pointer;
+  font-family:inherit;transition:opacity .15s;
+}
+.btn-save:hover{opacity:.85;}
+.btn-cancel-edit{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 24px;border-radius:8px;font-size:13px;font-weight:700;
+  background:rgba(255,255,255,0.04);border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.btn-cancel-edit:hover{border-color:var(--orange);color:var(--orange);}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<a href="/superadmin/reservations" class="back-btn">← Kthehu te Lista</a>
+
+{% set st = r.status or 'pending' %}
+{% set pt = r.payment_type or '' %}
+{% set tot = grand_total %}
+{% set paid_amt = (tot * 0.15)|round(2) if pt=='deposit' else (tot if pt in ('full','cash') else 0) %}
+{% set remaining = (tot - paid_amt)|round(2) if pt=='deposit' else 0 %}
+
+<!-- ROW 1: Makina + Klienti -->
+<div class="detail-grid">
+
+  <!-- MAKINA -->
+  <div class="info-card">
+    <div class="info-card-title">🚗 Makina</div>
+    {% if r.photos %}
+      {% set p = r.photos.split(',')[0] %}
+      <img src="{{ url_for('static', filename='images/cars/' + p.strip()) }}" class="car-photo">
+    {% else %}
+      <div class="no-photo">🚗</div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-lbl">Modeli</span>
+      <span class="info-val orange">{{ r.brand }} {{ r.model }}</span>
+    </div>
+    {% if r.plate %}
+    <div class="info-row">
+      <span class="info-lbl">Targa</span>
+      <span class="info-val" style="font-family:monospace;font-weight:700;background:rgba(255,107,0,0.12);color:var(--orange);padding:2px 10px;border-radius:5px;border:1px solid rgba(255,107,0,0.25);letter-spacing:.08em;">{{ r.plate }}</span>
+    </div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-lbl">Çmimi/ditë</span>
+      <span class="info-val">{{ r.price_per_day|int if r.price_per_day else '—' }} LEK</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Numri ditëve</span>
+      <span class="info-val blue">{{ days }} ditë</span>
+    </div>
+  </div>
+
+  <!-- KLIENTI -->
+  <div class="info-card">
+    <div class="info-card-title">👤 Klienti</div>
+    <div class="info-row">
+      <span class="info-lbl">Emri</span>
+      <span class="info-val">{{ r.first_name }} {{ r.last_name }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Telefon</span>
+      <span class="info-val blue">{{ r.phone or '—' }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Email</span>
+      <span class="info-val" style="font-size:12px;">{{ r.email or '—' }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Nr. Patentë</span>
+      <span class="info-val">{{ r.license_number or '—' }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Mosha</span>
+      <span class="info-val">{{ r.driver_age or '—' }} vjeç</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Statusi</span>
+      <span class="info-val">
+        <span class="status-badge s-{{ st }}">
+          {% if st=='paid' %}✓ Paguar
+          {% elif st=='pending' %}⏳ Pritje
+          {% elif st=='cash' %}💵 Cash
+          {% elif st=='confirmed' %}✓ Konfirmuar
+          {% elif st=='cancelled' %}✗ Anuluar
+          {% else %}{{ st }}{% endif %}
+        </span>
+      </span>
+    </div>
+    {% if r.notes %}
+    <div class="info-row">
+      <span class="info-lbl">Shënime</span>
+      <span class="info-val" style="font-size:12px;color:var(--muted);text-align:right;">{{ r.notes }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- ROW 2: Periudha + Vendndodhja + Pagesa -->
+<div class="detail-grid-3">
+
+  <!-- PERIUDHA -->
+  <div class="info-card">
+    <div class="info-card-title">📅 Periudha</div>
+    <div class="info-row">
+      <span class="info-lbl">Nga</span>
+      <span class="info-val green">{{ r.start_date }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Deri</span>
+      <span class="info-val green">{{ r.end_date }}</span>
+    </div>
+    {% if r.pickup_time %}
+    <div class="info-row">
+      <span class="info-lbl">Ora marrjes</span>
+      <span class="info-val">🕐 {{ r.pickup_time }}</span>
+    </div>
+    {% endif %}
+    {% if r.dropoff_time %}
+    <div class="info-row">
+      <span class="info-lbl">Ora dorëzimit</span>
+      <span class="info-val">🕐 {{ r.dropoff_time }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- VENDNDODHJA -->
+  <div class="info-card">
+    <div class="info-card-title">📍 Vendndodhja</div>
+    <div class="info-row">
+      <span class="info-lbl">Marrja</span>
+      <span class="info-val">{{ r.pickup_location or '—' }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">Dorëzimi</span>
+      <span class="info-val">{{ r.dropoff_location or '—' }}</span>
+    </div>
+    {% if loc_fee > 0 %}
+    <div class="info-row">
+      <span class="info-lbl">Tarifa lok.</span>
+      <span class="info-val yellow">{{ loc_fee|int }} LEK</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- PAGESA -->
+  <div class="info-card">
+    <div class="info-card-title">💳 Pagesa</div>
+    <div class="pay-breakdown">
+      <div class="pay-line">
+        <span>Lloji</span>
+        <span class="val">{{ payment_label }}</span>
+      </div>
+      <div class="pay-line">
+        <span>Total makina</span>
+        <span class="val">{{ car_total|int }} LEK</span>
+      </div>
+      {% if svc_total > 0 %}
+      <div class="pay-line">
+        <span>Shërbime</span>
+        <span class="val">{{ svc_total|int }} LEK</span>
+      </div>
+      {% endif %}
+      {% if ext_total > 0 %}
+      <div class="pay-line">
+        <span>Opsione</span>
+        <span class="val">{{ ext_total|int }} LEK</span>
+      </div>
+      {% endif %}
+      {% if loc_fee > 0 %}
+      <div class="pay-line">
+        <span>Tarifa lok.</span>
+        <span class="val">{{ loc_fee|int }} LEK</span>
+      </div>
+      {% endif %}
+      <div class="pay-line total-line">
+        <span>TOTALI</span>
+        <span class="val">{{ tot|int }} LEK</span>
+      </div>
+      {% if paid_amt > 0 %}
+      <div class="pay-line paid-line">
+        <span>Paguar</span>
+        <span class="val">{{ paid_amt|int }} LEK ✅</span>
+      </div>
+      {% endif %}
+      {% if remaining > 0 %}
+      <div class="pay-line rem-line">
+        <span>Mbetur</span>
+        <span class="val">{{ remaining|int }} LEK ⏳</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ROW 3: Shërbime + Opsione -->
+{% if r.services_parsed or extras_display %}
+<div class="detail-grid">
+  {% if r.services_parsed %}
+  <div class="info-card">
+    <div class="info-card-title">🛡️ Sigurimi / Shërbime</div>
+    {% for s in r.services_parsed %}
+      <span class="svc-tag">{{ s.get('name','?') }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if extras_display %}
+  <div class="info-card">
+    <div class="info-card-title">⚙️ Opsione Shtesë</div>
+    {% for e in extras_display %}
+      <span class="ext-tag">{{ e.name }} — {{ e.total|int }} LEK</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- TOTAL BOX -->
+<div class="total-box">
+  <div>
+    <div class="total-label">Totali i Rezervimit</div>
+    <div class="total-amount">{{ tot|int }} LEK</div>
+  </div>
+  <div style="text-align:right;">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Rezervim #{{ r.id }}</div>
+    <span class="status-badge s-{{ st }}">
+      {% if st=='paid' %}✓ Paguar
+      {% elif st=='pending' %}⏳ Pritje
+      {% elif st=='cash' %}💵 Cash
+      {% elif st=='confirmed' %}✓ Konfirmuar
+      {% elif st=='cancelled' %}✗ Anuluar
+      {% else %}{{ st }}{% endif %}
+    </span>
+  </div>
+</div>
+
+<!-- VEPRIMET -->
+<div class="act-row">
+  <a href="{{ url_for('superadmin_contract_view', reservation_id=r.id) }}" class="btn-action btn-blue-a">
+    📄 Kontrata
+  </a>
+  <button type="button" class="btn-action btn-orange-a" onclick="toggleEdit()">
+    ✏️ Edito Rezervimin
+  </button>
+  <a href="/superadmin/reservations" class="btn-action btn-orange-a" style="background:rgba(255,255,255,0.04);border-color:var(--border2);color:var(--muted);">
+    ← Kthehu
+  </a>
+  <form method="POST" action="{{ url_for('superadmin_delete_reservation', id=r.id) }}"
+        onsubmit="return confirm('Fshi rezervimin #{{ r.id }}?')" style="margin:0;">
+    <button type="submit" class="btn-action btn-red-a">🗑 Fshi</button>
+  </form>
+</div>
+
+<!-- ── PANELI I EDITIMIT ── -->
+<div class="edit-panel" id="editPanel">
+  <div class="edit-panel-title">✏️ Edito Rezervimin #{{ r.id }}</div>
+
+  <form method="POST" action="{{ url_for('superadmin_reservation_update_full', res_id=r.id) }}">
+
+    <!-- KLIENTI -->
+    <div class="edit-grid">
+      <div class="edit-section">👤 Të Dhënat e Klientit</div>
+      <div class="edit-group">
+        <label>Emri</label>
+        <input type="text" name="first_name" value="{{ r.first_name or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Mbiemri</label>
+        <input type="text" name="last_name" value="{{ r.last_name or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Telefon</label>
+        <input type="text" name="phone" value="{{ r.phone or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Email</label>
+        <input type="email" name="email" value="{{ r.email or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Nr. Patentë</label>
+        <input type="text" name="license_number" value="{{ r.license_number or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Mosha e Shoferit</label>
+        <input type="number" name="driver_age" value="{{ r.driver_age or '' }}" min="18" max="99">
+      </div>
+    </div>
+
+    <!-- PERIUDHA & VENDNDODHJA -->
+    <div class="edit-grid">
+      <div class="edit-section">📅 Periudha & Vendndodhja</div>
+      <div class="edit-group">
+        <label>Data Marrjes</label>
+        <input type="date" name="start_date" value="{{ r.start_date }}">
+      </div>
+      <div class="edit-group">
+        <label>Data Dorëzimit</label>
+        <input type="date" name="end_date" value="{{ r.end_date }}">
+      </div>
+      <div class="edit-group">
+        <label>Ora Marrjes</label>
+        <input type="time" name="pickup_time" value="{{ r.pickup_time or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Ora Dorëzimit</label>
+        <input type="time" name="dropoff_time" value="{{ r.dropoff_time or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Vendmarrja</label>
+        <input type="text" name="pickup_location" value="{{ r.pickup_location or '' }}">
+      </div>
+      <div class="edit-group">
+        <label>Vend Dorëzimi</label>
+        <input type="text" name="dropoff_location" value="{{ r.dropoff_location or '' }}">
+      </div>
+    </div>
+
+    <!-- STATUSI & PAGESA -->
+    <div class="edit-grid-3">
+      <div class="edit-section">💳 Statusi & Pagesa</div>
+      <div class="edit-group">
+        <label>Statusi</label>
+        <select name="status">
+          <option value="pending"   {% if r.status=='pending'   %}selected{% endif %}>⏳ Pritje</option>
+          <option value="confirmed" {% if r.status=='confirmed' %}selected{% endif %}>✓ Konfirmuar</option>
+          <option value="paid"      {% if r.status=='paid'      %}selected{% endif %}>✓ Paguar</option>
+          <option value="cash"      {% if r.status=='cash'      %}selected{% endif %}>💵 Cash</option>
+          <option value="cancelled" {% if r.status=='cancelled' %}selected{% endif %}>✗ Anuluar</option>
+        </select>
+      </div>
+      <div class="edit-group">
+        <label>Lloji i Pagesës</label>
+        <select name="payment_type">
+          <option value=""        {% if not r.payment_type %}selected{% endif %}>— Pa specifikuar —</option>
+          <option value="deposit" {% if r.payment_type=='deposit' %}selected{% endif %}>Depozitë 15%</option>
+          <option value="full"    {% if r.payment_type=='full'    %}selected{% endif %}>E Plotë (online)</option>
+          <option value="cash"    {% if r.payment_type=='cash'    %}selected{% endif %}>Cash</option>
+        </select>
+      </div>
+      <div class="edit-group">
+        <label>Total Manual (LEK) <span style="font-weight:400;font-size:10px;text-transform:none;">lër bosh = auto</span></label>
+        <input type="number" name="manual_total"
+               value="{{ r.total_price|int if r.total_price else '' }}"
+               placeholder="{{ tot|int }}">
+      </div>
+    </div>
+
+    <!-- SHËNIME -->
+    <div class="edit-grid">
+      <div class="edit-section">📝 Shënime</div>
+      <div class="edit-group" style="grid-column:1/-1;">
+        <label>Shënime Interne</label>
+        <textarea name="notes" placeholder="Shënime për këtë rezervim...">{{ r.notes or '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="edit-actions">
+      <button type="submit" class="btn-save">💾 Ruaj Ndryshimet</button>
+      <button type="button" class="btn-cancel-edit" onclick="toggleEdit()">✕ Anulo</button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+function toggleEdit() {
+  const panel = document.getElementById('editPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    setTimeout(() => panel.scrollIntoView({behavior:'smooth', block:'start'}), 50);
+  }
+}
+</script>
+
+{% endblock %}

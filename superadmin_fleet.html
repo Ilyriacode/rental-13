@@ -1,0 +1,145 @@
+{% extends "superadmin_layout.html" %}
+{% macro loc_label(s) %}{% if 'office' in (s or '').lower() %}🏢 Zyra Rental 13{% elif 'hotel' in (s or '').lower() %}🏨 Hotel{% elif 'airport' in (s or '').lower() %}✈️ Aeroport{% else %}{{ s or '—' }}{% endif %}{% endmacro %}
+
+
+{% block title %}Fleet{% endblock %}
+{% block page_title %}🚗 Fleet Management{% endblock %}
+{% block head %}
+<style>
+.fleet-filters{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.car-photo{width:52px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+.car-photo-placeholder{width:52px;height:38px;background:var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.progress-bar{height:4px;background:var(--border2);border-radius:4px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:4px}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- STATS -->
+<div class="sa-stats" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-blue">🚗</div>
+    <div class="sa-stat-label">Totale</div>
+    <div class="sa-stat-value">{{ cars|length }}</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-green">✅</div>
+    <div class="sa-stat-label">Available</div>
+    <div class="sa-stat-value" style="color:var(--green)">{{ cars|selectattr('status','in',['available',None])|list|length }}</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-yellow">🔑</div>
+    <div class="sa-stat-label">Rented</div>
+    <div class="sa-stat-value" style="color:var(--yellow)">{{ cars|selectattr('status','equalto','rented')|list|length }}</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-red">🔧</div>
+    <div class="sa-stat-label">Maintenance</div>
+    <div class="sa-stat-value" style="color:var(--red)">{{ cars|selectattr('status','equalto','maintenance')|list|length }}</div>
+  </div>
+</div>
+
+<!-- FILTERS + ADD -->
+<div class="fleet-filters">
+  <input type="text" id="car-search" placeholder="🔍 Kërko makinë..." style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:7px;font-size:12px;min-width:200px" oninput="filterCars()">
+  <select id="status-filter" onchange="filterCars()" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:7px;font-size:12px">
+    <option value="">Të gjitha statuset</option>
+    <option value="available">✅ Available</option>
+    <option value="rented">🔑 Rented</option>
+    <option value="maintenance">🔧 Maintenance</option>
+  </select>
+  <a href="/superadmin/fleet/add" class="sa-btn btn-orange" style="margin-left:auto">➕ Shto Makinë</a>
+</div>
+
+<div class="sa-card">
+  <div class="sa-table-wrap">
+    <table class="sa-table" id="fleet-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Foto</th><th>Makina</th><th>Viti</th><th>Targa</th>
+          <th>Çmimi/Ditë</th><th>Trans.</th><th>Karb.</th><th>Ulëse</th>
+          <th>Rezervime</th><th>Të Ardhura</th><th>Statusi</th><th>Veprime</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for car in cars %}
+      <tr class="car-row" data-status="{{ car.status or 'available' }}" data-name="{{ car.brand }} {{ car.model }}">
+        <td>#{{ car.id }}</td>
+        <td>
+          {% if car.photos %}
+            {% set first_photo = car.photos.split(',')[0] %}
+            <img src="{{ url_for('static', filename='images/cars/' + first_photo) }}" class="car-photo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div class="car-photo-placeholder" style="display:none">🚗</div>
+          {% else %}
+            <div class="car-photo-placeholder">🚗</div>
+          {% endif %}
+        </td>
+        <td>
+          <div style="font-weight:700;color:#fff">{{ car.brand }}</div>
+          <div style="font-size:12px;color:var(--muted)">{{ car.model }}</div>
+        </td>
+        <td>{{ car.year }}</td>
+        <td>
+          {% if car.plate %}
+            <span style="font-family:monospace;font-size:12px;font-weight:700;background:rgba(255,107,0,.15);color:var(--orange);padding:3px 9px;border-radius:5px;border:1px solid rgba(255,107,0,.3);letter-spacing:.08em;">{{ car.plate }}</span>
+          {% else %}
+            <span style="color:var(--muted);">—</span>
+          {% endif %}
+        </td>
+        <td style="font-weight:600;color:var(--orange)">
+          {{ (car.effective_price|float * 100)|int }} LEK
+          {% if car.summer_pricing_enabled and car.summer_price and car.effective_price != car.price_per_day %}
+          <span style="display:block;font-size:10px;color:var(--yellow)">☀️ Sezonal</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px">{{ car.transmission or '—' }}</td>
+        <td style="font-size:12px">{{ car.fuel or '—' }}</td>
+        <td>{{ car.seats or '—' }}</td>
+        <td>
+          <span style="font-weight:700;color:var(--blue)">{{ car.total_bookings }}</span>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:{{ [car.total_bookings * 10, 100]|min }}%;background:var(--blue)"></div>
+          </div>
+        </td>
+        <td style="font-weight:700;color:var(--green)">{{ car.total_revenue|int }} LEK</td>
+        <td>
+          <span class="badge b-{{ car.status or 'available' }}">{{ (car.status or 'available')|upper }}</span>
+        </td>
+        <td>
+          <div style="display:flex;gap:5px">
+            <a href="/superadmin/fleet/edit/{{ car.id }}" class="sa-btn btn-ghost btn-sm">✏️</a>
+            <form method="POST" action="/superadmin/fleet/delete/{{ car.id }}" style="display:inline" onsubmit="return confirm('Fshi makinën {{ car.brand }} {{ car.model }}?')">
+              <button type="submit" class="sa-btn btn-red btn-sm">🗑️</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="13" style="text-align:center;padding:32px;color:var(--muted)">Nuk ka makina</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function filterCars(){
+  const search = document.getElementById('car-search').value.toLowerCase();
+  const status = document.getElementById('status-filter').value;
+  document.querySelectorAll('.car-row').forEach(row=>{
+    const nameMatch = row.dataset.name.toLowerCase().includes(search);
+    const statusMatch = !status || row.dataset.status===status;
+    row.style.display = (nameMatch && statusMatch) ? '' : 'none';
+  });
+}
+
+// Live refresh çdo 30 sekonda
+setInterval(function(){
+  const search = document.getElementById('car-search').value;
+  const status = document.getElementById('status-filter').value;
+  if (!search && !status) {
+    location.reload();
+  }
+}, 30000);
+</script>
+{% endblock %}

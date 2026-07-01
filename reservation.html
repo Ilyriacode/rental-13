@@ -1,0 +1,2290 @@
+{% extends "base.html" %}
+
+{% block title %}Rezervo — {{ car.brand }} {{ car.model }}
+
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        --primary-l: #e8f1ff;
+        --surface:   #ffffff;
+        --surface2:  #f0f4fa;
+        --border2:   #c5d0e6;
+        --muted:     #5a6070;
+        --muted2:    #e2e8f4;
+        --green:     #16a34a;
+    }
+
+    body {
+        background: var(--bg-secondary);
+        font-family: 'DM Sans', sans-serif;
+        color: var(--text);
+        min-height: 100vh;
+    }
+
+    .page-wrapper {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 110px 28px 80px;
+    }
+
+    /* ── BACK LINK ── */
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+        text-decoration: none;
+        font-family: 'Syne', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 40px;
+        opacity: 0.75;
+        transition: opacity 0.2s, gap 0.2s;
+    }
+    .back-link:hover { opacity: 1; gap: 12px; }
+
+    /* ── MAIN GRID ── */
+    .res-grid {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    /* ── LEFT CARD ── */
+    .car-card {
+        position: sticky;
+        top: 100px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+    }
+
+    .car-img-wrap {
+        position: relative;
+        height: 185px;
+        overflow: hidden;
+    }
+
+    .car-card-img {
+        width: 100%; height: 100%;
+        object-fit: cover; display: block;
+        transition: transform 0.6s ease;
+    }
+    .car-card:hover .car-card-img { transform: scale(1.04); }
+
+    .car-img-overlay {
+        position: absolute; inset: 0;
+        background: linear-gradient(to bottom, transparent 40%, rgba(255,255,255,0.95) 100%);
+    }
+
+    .car-card-body { padding: 20px; }
+
+    .car-card-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 19px; font-weight: 700;
+        color: var(--text); margin-bottom: 2px;
+    }
+    .car-card-year { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+    .car-price-badge {
+        background: var(--primary);
+        color: #fff;
+        font-family: 'Syne', sans-serif;
+        font-size: 16px; font-weight: 700;
+        padding: 10px 14px; border-radius: 10px;
+        text-align: center; margin-bottom: 18px;
+    }
+
+    .car-specs {
+        display: flex; flex-direction: column; gap: 9px;
+        border-top: 1px solid var(--border); padding-top: 14px;
+    }
+    .spec-row { display: flex; justify-content: space-between; font-size: 12px; }
+    .spec-label { color: var(--muted); }
+    .spec-value { color: var(--text); font-weight: 600; }
+
+    .summary-sep { height: 1px; background: var(--border); margin: 18px 20px; }
+
+    .summary-block { padding: 0 20px 20px; }
+    .summary-row {
+        display: flex; justify-content: space-between;
+        font-size: 12px; color: var(--muted); margin-bottom: 7px;
+    }
+    .summary-row span:last-child { color: var(--text); font-weight: 600; }
+    .summary-total {
+        display: flex; justify-content: space-between;
+        font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+        color: var(--text); border-top: 1px solid var(--border);
+        padding-top: 12px; margin-top: 8px;
+    }
+    .summary-total span:last-child { color: var(--primary); }
+
+    /* ── RIGHT PANEL ── */
+    .form-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 32px 32px;
+        box-shadow: var(--shadow);
+    }
+
+    .form-panel-header {
+        margin-bottom: 32px; padding-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+    }
+    .form-panel-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 26px; font-weight: 800;
+        color: var(--text); margin-bottom: 5px;
+    }
+    .form-panel-sub { font-size: 13px; color: var(--muted); }
+
+    .form-section { margin-bottom: 28px; }
+
+    .section-label {
+        font-family: 'Syne', sans-serif;
+        font-size: 10px; font-weight: 700;
+        letter-spacing: 2px; color: var(--primary);
+        text-transform: uppercase; margin-bottom: 14px;
+        display: flex; align-items: center; gap: 12px;
+    }
+    .section-label::after {
+        content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+
+    .field > label {
+        font-size: 11px; font-weight: 600;
+        color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px;
+    }
+
+    .field input, .field select, #datePicker {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 9px; padding: 11px 13px;
+        color: var(--text); font-size: 13.5px;
+        font-family: 'DM Sans', sans-serif;
+        width: 100%;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        -webkit-appearance: none;
+    }
+    .field input::placeholder { color: #aab4c8; }
+    .field input:focus, .field select:focus, #datePicker:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+    }
+
+    .alert { padding: 11px 14px; border-radius: 9px; font-size: 13px; margin-bottom: 18px; }
+    .alert-error   { background: rgba(220,53,69,0.07);  border: 1px solid rgba(220,53,69,0.2);  color: #c0392b; }
+    .alert-success { background: rgba(22,163,74,0.07);  border: 1px solid rgba(22,163,74,0.2);  color: #16a34a; }
+
+    /* ── SERVICE CARDS ── */
+    .svc-group-label {
+        font-size: 10px; font-weight: 700; letter-spacing: 2px;
+        color: var(--muted); text-transform: uppercase;
+        margin: 16px 0 8px;
+        display: flex; align-items: center; gap: 10px;
+    }
+    .svc-group-label::before {
+        content: ''; width: 4px; height: 4px;
+        border-radius: 50%; background: var(--primary); flex-shrink: 0;
+    }
+
+    .svc-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .svc-card {
+        display: flex; align-items: flex-start; gap: 11px;
+        padding: 16px; border: 1.5px solid var(--border);
+        border-radius: 12px; cursor: pointer;
+        transition: border-color 0.18s, background 0.18s;
+        background: var(--bg-secondary); width: 100%;
+    }
+    .svc-card:hover { border-color: var(--border2); }
+    .svc-card.selected {
+        border-color: var(--primary);
+        background: rgba(26,115,232,0.04);
+    }
+
+    .check-box {
+        width: 20px; height: 20px; border-radius: 6px;
+        border: 1.5px solid var(--border2); flex-shrink: 0;
+        margin-top: 1px; display: flex; align-items: center;
+        justify-content: center;
+        transition: border-color 0.18s, background 0.18s;
+    }
+    .svc-card.selected .check-box {
+        border-color: var(--primary); background: var(--primary);
+    }
+    .check-mark {
+        font-size: 11px; font-weight: 800; color: #fff;
+        opacity: 0; transform: scale(0);
+        transition: opacity 0.15s, transform 0.15s; line-height: 1;
+    }
+    .svc-card.selected .check-mark { opacity: 1; transform: scale(1); }
+
+    .svc-info { flex: 1; min-width: 0; }
+    .svc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .svc-name { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+    .svc-price {
+        font-family: 'Syne', sans-serif; font-size: 12px;
+        font-weight: 700; color: var(--primary); white-space: nowrap;
+    }
+    .svc-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+
+    /* ── LOCATION CARDS ── */
+    .loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+
+    .loc-card {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 6px; padding: 14px 10px;
+        border: 1.5px solid var(--border);
+        border-radius: 12px; cursor: pointer;
+        transition: all 0.18s; background: var(--bg-secondary);
+        text-align: center; user-select: none;
+    }
+    .loc-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+    .loc-card.selected { border-color: var(--primary); background: rgba(26,115,232,0.05); }
+
+    .loc-icon {
+        width: 34px; height: 34px; border-radius: 10px;
+        background: var(--primary-l); display: flex;
+        align-items: center; justify-content: center;
+    }
+    .loc-icon svg { width: 18px; height: 18px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .loc-name { font-size: 12px; font-weight: 700; color: var(--text); font-family: 'Syne', sans-serif; }
+    .loc-fee { font-size: 11px; font-weight: 700; color: var(--primary); font-family: 'Syne', sans-serif; }
+    .loc-fee.free { color: var(--green); }
+
+    /* ── EXTRA CARDS ── */
+    .extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .extra-card {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 6px; padding: 18px 12px;
+        border: 1.5px solid var(--border); border-radius: 12px;
+        cursor: pointer; transition: all 0.18s;
+        background: var(--bg-secondary); text-align: center;
+        user-select: none; min-height: 90px;
+    }
+    .extra-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+    .extra-card.selected { border-color: var(--primary); background: rgba(26,115,232,0.04); }
+    .extra-card.selected-green { border-color: var(--green); background: rgba(22,163,74,0.04); }
+
+    .extra-icon-wrap {
+        width: 38px; height: 38px; border-radius: 10px;
+        background: var(--primary-l); display: flex;
+        align-items: center; justify-content: center;
+    }
+    .extra-icon-wrap svg { width: 20px; height: 20px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .extra-name { font-size: 12px; font-weight: 700; color: var(--text); font-family: 'Syne', sans-serif; }
+    .extra-price { font-size: 11px; font-weight: 700; color: var(--primary); font-family: 'Syne', sans-serif; }
+    .extra-price.free { color: var(--green); }
+
+    /* ── SUBMIT ── */
+    .submit-btn {
+        display: block; width: 100%; padding: 15px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: #fff; border: none; border-radius: 11px;
+        font-family: 'Syne', sans-serif; font-size: 14px;
+        font-weight: 700; letter-spacing: 0.8px;
+        text-transform: uppercase; cursor: pointer; margin-top: 28px;
+        transition: all 0.2s;
+        box-shadow: 0 4px 18px rgba(26,115,232,0.3);
+    }
+    .submit-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 28px rgba(26,115,232,0.4);
+    }
+    .submit-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none !important;
+        box-shadow: none !important;
+        background: #aaa;
+    }
+
+    .delivery-banner {
+        display:none; margin-top:10px; padding:10px 14px;
+        background:rgba(26,115,232,0.06);
+        border:1px solid rgba(26,115,232,0.18);
+        border-radius:9px; font-size:12px;
+        color: var(--muted); line-height:1.5;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 820px) {
+        .res-grid { grid-template-columns: 1fr; }
+        .car-card { position: static; }
+    }
+    @media (max-width: 500px) {
+        .page-wrapper { padding: 88px 16px 60px; }
+        .form-panel   { padding: 24px 18px 22px; }
+        .field-row    { grid-template-columns: 1fr; }
+    }
+
+    /* ── FLATPICKR ── */
+    .flatpickr-calendar {
+        background: #fff !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 12px 40px rgba(26,115,232,0.12) !important;
+    }
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange,
+    .flatpickr-day.inRange {
+        background: var(--primary) !important;
+        border-color: var(--primary) !important;
+        color: #fff !important;
+    }
+    .flatpickr-day:hover { background: var(--primary-l) !important; color: var(--primary) !important; }
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-weekdays,
+    span.flatpickr-weekday { background: #fff !important; color: var(--muted) !important; }
+    .flatpickr-day { color: var(--text) !important; }
+    .flatpickr-day.flatpickr-disabled { color: #ccc !important; }
+
+    /* ── DATAT E ZËNA — TË KUQE ── */
+    .flatpickr-day.booked-day {
+        background: rgba(220,38,38,0.08) !important;
+        border-color: rgba(220,38,38,0.2) !important;
+        color: #dc2626 !important;
+        text-decoration: line-through !important;
+        cursor: not-allowed !important;
+        font-weight: 600 !important;
+    }
+    .flatpickr-day.booked-day::after {
+        content: '';
+        display: block;
+        width: 4px; height: 4px;
+        background: #dc2626;
+        border-radius: 50%;
+        margin: 1px auto 0;
+    }
+    .flatpickr-day.booked-day:hover {
+        background: rgba(220,38,38,0.14) !important;
+        color: #dc2626 !important;
+    }
+    /* Legjenda */
+    .cal-legend {
+        display: flex; align-items: center; gap: 16px;
+        font-size: 11px; color: var(--muted);
+        margin-top: 8px; flex-wrap: wrap;
+    }
+    .cal-legend-item { display: flex; align-items: center; gap: 5px; }
+    .cal-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .cal-dot-free    { background: var(--primary); }
+    .cal-dot-booked  { background: #dc2626; }
+    .cal-dot-selected { background: var(--primary); border: 2px solid var(--primary-d); }
+
+    /* ── NAV OVERRIDES ── */
+    .lang-btn.active { background: var(--primary) !important; color: #fff !important; }
+    a.register-link { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; }
+    a.user-link  { color: var(--primary) !important; border-color: rgba(26,115,232,0.25) !important; background: rgba(26,115,232,0.07) !important; }
+
+    /* ── HOTEL MODAL ── */
+    /* ══ HOTEL MODAL ══════════════════════════════════════════════════ */
+    .hotel-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        background: rgba(10,16,36,0.62);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.22s ease;
+        padding: 16px;
+    }
+    .hotel-overlay.active { opacity: 1; pointer-events: all; }
+
+    .hotel-modal {
+        background: #ffffff;
+        border-radius: 24px;
+        width: 100%; max-width: 460px;
+        max-height: 92vh;
+        display: flex; flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 32px 80px rgba(10,20,60,0.22), 0 0 0 1px rgba(26,115,232,0.08);
+        transform: translateY(22px) scale(0.96);
+        transition: transform 0.3s cubic-bezier(.22,.68,0,1.18);
+        position: relative;
+    }
+    .hotel-overlay.active .hotel-modal { transform: translateY(0) scale(1); }
+
+    /* Header strip */
+    .hm-header {
+        background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+        border-radius: 24px 24px 0 0;
+        padding: 28px 28px 24px;
+        position: relative;
+    }
+    .hm-header-icon {
+        width: 46px; height: 46px; border-radius: 12px;
+        background: rgba(255,255,255,0.18);
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 14px;
+    }
+    .hm-header-icon svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .hm-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 19px; font-weight: 800; color: #fff;
+        margin: 0 0 4px;
+    }
+    .hm-sub { font-size: 12.5px; color: rgba(255,255,255,0.75); line-height: 1.5; margin: 0; }
+    .hotel-modal-close {
+        position: absolute; top: 14px; right: 16px;
+        background: rgba(255,255,255,0.15); border: none;
+        width: 30px; height: 30px; border-radius: 50%;
+        cursor: pointer; font-size: 16px; color: rgba(255,255,255,0.85);
+        display: flex; align-items: center; justify-content: center;
+        transition: background 0.2s;
+    }
+    .hotel-modal-close:hover { background: rgba(255,255,255,0.28); }
+
+    /* Body */
+    .hm-body { padding: 24px 28px 28px; overflow-y: auto; flex: 1; }
+
+    .hotel-modal-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .hotel-modal-field label {
+        font-size: 10.5px; font-weight: 700;
+        color: var(--muted); text-transform: uppercase; letter-spacing: 0.9px;
+    }
+    .hotel-modal-field input, .hotel-modal-field textarea {
+        background: #f7f9fc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 11px; padding: 11px 14px;
+        color: var(--text); font-size: 14px;
+        font-family: 'DM Sans', sans-serif;
+        width: 100%; resize: none;
+        transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .hotel-modal-field input:focus, .hotel-modal-field textarea:focus {
+        outline: none; background: #fff;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(26,115,232,0.10);
+    }
+    .hotel-modal-field input::placeholder, .hotel-modal-field textarea::placeholder { color: #b0bac8; }
+
+    /* Calc button */
+    .hm-calc-btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%; padding: 12px;
+        background: rgba(26,115,232,0.07);
+        border: 1.5px dashed rgba(26,115,232,0.3);
+        border-radius: 11px; cursor: pointer;
+        font-family: 'Syne', sans-serif; font-size: 12.5px;
+        font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+        color: var(--primary); transition: all 0.2s;
+        margin-bottom: 12px;
+    }
+    .hm-calc-btn:hover { background: rgba(26,115,232,0.13); border-style: solid; }
+
+    /* Distance result */
+    .dist-box {
+        border-radius: 11px; padding: 12px 14px;
+        margin-bottom: 12px; font-size: 13px;
+        display: none; gap: 10px; align-items: center;
+    }
+    .dist-box.loading { display:flex; background:rgba(26,115,232,0.05); border:1px solid rgba(26,115,232,0.15); color:var(--muted); }
+    .dist-box.success { display:flex; background:rgba(22,163,74,0.07); border:1px solid rgba(22,163,74,0.22); color:#15803d; }
+    .dist-box.warn    { display:flex; background:rgba(26,115,232,0.07); border:1px solid rgba(26,115,232,0.25); color:#1a56db; }
+    .dist-box.error   { display:flex; background:rgba(220,38,38,0.06); border:1px solid rgba(220,38,38,0.2); color:#b91c1c; }
+    .dist-icon { font-size: 17px; flex-shrink: 0; }
+    .dist-text { flex: 1; line-height: 1.5; }
+    .dist-fee  { font-family: "Syne", sans-serif; font-weight: 800; font-size: 15px; white-space: nowrap; }
+    .spin { width:16px; height:16px; border:2px solid rgba(26,115,232,0.2); border-top-color:var(--primary); border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Tarifa info row */
+    .hm-tariff-row {
+        display: flex; align-items: center; gap: 10px;
+        background: #f7f9fc; border: 1px solid #e2e8f0;
+        border-radius: 10px; padding: 10px 14px;
+        margin-bottom: 16px;
+    }
+    .hm-tariff-icon { font-size: 18px; flex-shrink: 0; }
+    .hm-tariff-text { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .hm-tariff-text strong { color: var(--text); font-size: 15px; font-family: 'Syne', sans-serif; }
+
+    /* Manual fee */
+    .hm-manual {
+        display: flex; align-items: center; gap: 10px;
+        margin-bottom: 16px;
+    }
+    .hm-manual label {
+        font-size: 11px; font-weight: 700; color: var(--muted);
+        text-transform: uppercase; letter-spacing: 0.8px;
+        white-space: nowrap;
+    }
+    .hm-manual input {
+        width: 100px; padding: 9px 12px;
+        background: #f7f9fc; border: 1.5px solid #e2e8f0;
+        border-radius: 9px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+        color: var(--text); transition: border-color 0.2s;
+    }
+    .hm-manual input:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .hm-manual-hint { font-size: 11.5px; color: var(--muted); flex:1; }
+
+    /* Confirm button */
+    .hotel-modal-btn {
+        display: block; width: 100%; padding: 14px;
+        background: linear-gradient(135deg, #1a73e8, #0d47a1);
+        color: #fff; border: none; border-radius: 12px;
+        font-family: 'Syne', sans-serif; font-size: 13px;
+        font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+        cursor: pointer; transition: all 0.2s;
+        box-shadow: 0 4px 18px rgba(26,115,232,0.30);
+    }
+    .hotel-modal-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(26,115,232,0.38); }
+    .hotel-modal-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* legacy compat */
+    .hotel-modal-note { display: none; }
+
+    /* ── DEPOSIT BANNER ── */
+    .deposit-banner {
+        display: flex; align-items: flex-start; gap: 10px;
+        background: rgba(234,88,12,0.07);
+        border: 1px solid rgba(234,88,12,0.22);
+        border-radius: 10px; padding: 12px 14px;
+        margin-top: 10px; font-size: 12px;
+        color: #c2410c; line-height: 1.55;
+    }
+    .deposit-banner svg { width: 15px; height: 15px; stroke: #c2410c; fill: none; stroke-width: 2; flex-shrink: 0; margin-top: 1px; }
+    .deposit-banner strong { font-weight: 800; }
+    .deposit-banner.hidden { display: none; }
+
+    /* ── badge konfirmimi mbi loc-card Hotel ── */
+    .loc-card .hotel-addr-badge {
+        display: none;
+        font-size: 10px; color: var(--green); font-weight: 700;
+        margin-top: 2px; max-width: 100px; text-align: center;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .loc-card.hotel-confirmed .hotel-addr-badge { display: block; }
+    .loc-card.hotel-confirmed { border-color: var(--green) !important; background: rgba(22,163,74,0.05) !important; position:relative; }
+    .hotel-clear-btn {
+        position:absolute; top:6px; right:6px;
+        width:20px; height:20px; border-radius:50%;
+        background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.3);
+        color:#dc2626; font-size:11px; font-weight:700;
+        cursor:pointer; display:flex; align-items:center; justify-content:center;
+        line-height:1; padding:0; transition:all .15s; z-index:10;
+    }
+    .hotel-clear-btn:hover { background:rgba(220,38,38,0.25); }
+    .loc-card.hotel-confirmed .loc-icon { background: rgba(22,163,74,0.12); }
+    .loc-card.hotel-confirmed .loc-icon svg { stroke: var(--green); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+    <a href="{{ url_for('car_detail', car_id=car.id) }}" class="back-link" data-i18n="res.back_detail">← Kthehu te Detajet</a>
+
+    <div class="res-grid">
+
+        <!-- LEFT: CAR CARD -->
+        <div class="car-card">
+            <div class="car-img-wrap">
+                {% if car.photos %}
+                    {% set photo_list = car.photos.split(',') %}
+                    <img class="car-card-img" src="{{ url_for('static', filename='images/cars/' + photo_list[0].strip()) }}" alt="{{ car.brand }} {{ car.model }}">
+                {% else %}
+                    <img class="car-card-img" src="{{ url_for('static', filename='images/default-car.jpg') }}" alt="{{ car.brand }} {{ car.model }}">
+                {% endif %}
+                <div class="car-img-overlay"></div>
+            </div>
+
+            <div class="car-card-body">
+                <div class="car-card-title">{{ car.brand }} {{ car.model }}</div>
+                {% if car.plate %}<div style="font-family:monospace;font-size:11px;font-weight:700;color:#1a73e8;background:#eff6ff;display:inline-block;padding:1px 8px;border-radius:4px;border:1px solid #bfdbfe;margin-top:3px;letter-spacing:.06em;">{{ car.plate }}</div>{% endif %}
+                <div class="car-card-year">{{ car.year }}</div>
+                <div class="car-price-badge">
+                  <span id="car-price-display">{{ (car.effective_price|float * 100)|round(0)|int }}</span> LEK <span data-i18n="res.per_day">/ ditë</span>
+                  <span id="seasonal-badge" style="background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:0.6rem;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:6px;display:{% if car.is_seasonal %}inline{% else %}none{% endif %};">☀️ SEZON</span>
+                </div>
+                <div class="car-specs">
+                    <div class="spec-row">
+                        <span class="spec-label" data-i18n="cardetail.year">Viti</span>
+                        <span class="spec-value">{{ car.year }}</span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="spec-label" data-i18n="cardetail.seats">Ulëse</span>
+                        <span class="spec-value">{{ car.seats }} <span data-i18n="cardetail.persons">Persona</span></span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="spec-label" data-i18n="cardetail.transmission">Transmisioni</span>
+                        <span class="spec-value">{{ car.transmission }}</span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="spec-label" data-i18n="cardetail.fuel">Karburanti</span>
+                        <span class="spec-value">{{ car.fuel }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-sep"></div>
+
+            <div class="summary-block">
+                <div class="summary-row"><span data-i18n="res.sum_car">Makina</span><span id="sum-car">—</span></div>
+                <div class="summary-row"><span data-i18n="res.sum_services">Shërbimi</span><span id="sum-svc">—</span></div>
+                <div class="summary-row" id="sum-deposit-row" style="display:none!important;"></div>
+                <div class="summary-row" id="sum-loc-row" style="display:none"><span data-i18n="res.sum_location">Vendndodhja</span><span id="sum-loc">—</span></div>
+                <div class="summary-row" id="sum-ext-row" style="display:none"><span data-i18n="res.sum_extras">Ekstra</span><span id="sum-ext">—</span></div>
+                <div class="summary-row" id="sum-discount-row" style="display:none;color:#16a34a;font-weight:700;"><span>&#127881; Ulje</span><span id="sum-discount" style="color:#16a34a;font-weight:800;">—</span></div>
+                <div class="summary-row"><span data-i18n="res.sum_days">Ditë</span><span id="sum-days">—</span></div>
+                <div class="summary-total">
+                    <span data-i18n="res.sum_total">Totali</span>
+                    <span id="sum-total">—</span>
+                </div>
+
+                <div id="deposit-note" style="display:none; margin-top:14px; background:rgba(234,88,12,0.08); border:1.5px solid rgba(234,88,12,0.28); border-radius:10px; padding:12px 14px;">
+                    <div style="display:flex; gap:8px; align-items:flex-start;">
+                        <span style="font-size:16px; flex-shrink:0;">⚠️</span>
+                        <div style="font-size:11.5px; color:#9a3412; line-height:1.6;">
+                            <strong style="display:block; margin-bottom:3px;" data-i18n="res.deposit_warn_label">Depozitë e kërkuar</strong>
+                            <span data-i18n="res.deposit_warn_body">Meqë nuk keni zgjedhur sigurime, do t'ju kërkohet të lini <strong>40,000 LEK cash</strong> në zyrën tonë gjatë marrjes. Kthehet plotësisht nëse makina nuk ka dëmtime.</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RIGHT: FORM -->
+        <div class="form-panel">
+            <div class="form-panel-header">
+                <div class="form-panel-title" data-i18n="res.form_title">Rezervo Tani</div>
+                <div class="form-panel-sub" data-i18n="res.form_sub">Plotëso të dhënat për të kompletuar rezervimin</div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form id="reservationForm" method="POST" action="{{ url_for('reserve', car_id=car.id) }}">
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_personal">Informacion Personal</div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label data-i18n="res.first_name">Emri</label>
+                            <input type="text" name="first_name" id="field_first_name" placeholder="Emri juaj" data-i18n="res.ph_name" data-i18n-target="placeholder" required>
+                        </div>
+                        <div class="field">
+                            <label data-i18n="res.last_name">Mbiemri</label>
+                            <input type="text" name="last_name" id="field_last_name" placeholder="Mbiemri juaj" data-i18n="res.ph_last" data-i18n-target="placeholder" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label data-i18n="res.email">Email</label>
+                        <input type="email" name="email" id="field_email" placeholder="email@shembull.com" data-i18n="res.ph_email" data-i18n-target="placeholder" required>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label data-i18n="res.phone">Telefon</label>
+                            <input type="text" name="phone" id="field_phone" placeholder="+355 6X XXX XXXX" data-i18n="res.ph_phone" data-i18n-target="placeholder" required>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_license">Të Dhënat e Patentës</div>
+                    <div class="field">
+                        <label data-i18n="res.license">Nr. Patentë</label>
+                        <input type="text" name="license_number" id="field_license_number" placeholder="AB123456" required>
+                    </div>
+                    <div class="field">
+                        <label data-i18n="res.driver_age">Mosha e Shoferit</label>
+                        <input type="number" name="driver_age" id="field_driver_age" placeholder="25" min="18" max="99" required value="{{ pre_driver_age }}" oninput="checkDriverAge(this.value)">
+                    </div>
+                    <div id="age-alert" style="display:none; margin-top:6px; padding:10px 14px; border-radius:9px; font-size:13px;"></div>
+                </div>
+
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_period">Periudha e Rezervimit</div>
+                    <div class="field">
+                        <label data-i18n="res.dates">Zgjidh Datat</label>
+                        <input type="text" id="datePicker" placeholder="Nga — Deri" data-i18n="res.ph_dates" data-i18n-target="placeholder" readonly value="{{ pre_start_date + ' → ' + pre_end_date if pre_start_date and pre_end_date else '' }}">
+                    </div>
+                    <input type="hidden" name="start_date" id="start_date" value="{{ pre_start_date }}">
+                    <input type="hidden" name="end_date"   id="end_date"   value="{{ pre_end_date }}">
+                    <div class="cal-legend">
+                        <div class="cal-legend-item"><div class="cal-dot cal-dot-free"></div><span data-i18n="res.cal_free">E disponueshme</span></div>
+                        <div class="cal-legend-item"><div class="cal-dot cal-dot-booked"></div><span data-i18n="res.cal_booked">E zënë</span></div>
+                        <div class="cal-legend-item"><div class="cal-dot cal-dot-selected"></div><span data-i18n="res.cal_selected">E zgjedhur</span></div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_schedule">Orari &amp; Vendndodhja</div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label data-i18n="res.pickup_time">Ora e Marrjes</label>
+                            <input type="time" name="pickup_time" id="field_pickup_time" required value="{{ pre_pickup_time }}" onchange="onTimeChange()">
+                        </div>
+                        <div class="field">
+                            <label data-i18n="res.dropoff_time">Ora e Dorëzimit</label>
+                            <input type="time" name="dropoff_time" id="field_dropoff_time" required value="{{ pre_dropoff_time }}" onchange="onTimeChange()">
+                        </div>
+                    </div>
+
+                    <label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:8px;" data-i18n="res.pickup_loc">Vendi i Marrjes</label>
+                    <div class="loc-grid" id="pickup-grid">
+                        {% for slug, loc in locations.items() %}
+                        <div class="loc-card {%- if loop.first %} selected{%- endif %}"
+                             id="loc-pickup-{{ slug }}"
+                             onclick="{%- if slug == 'hotel' %}openHotelModal('pickup'){%- else %}selectLocation('pickup','{{ loc.name }}','{{ slug }}',{{ (loc.pickup_fee|float * 100)|round(0)|int }}){%- endif %}">
+                            <div class="loc-icon">
+                                {% if slug == 'office' %}<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                {% elif slug == 'port' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2v10l4 4"/></svg>
+                                {% elif slug == 'hotel' %}<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                {% elif slug == 'airport' %}<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 4c-2 0-4 2-4 2L5 7.2l4.9 4.9"/><path d="M10 11l-5 5 1.5 1.5 5-5"/><path d="M14 13l5 5-1.5 1.5-5-5"/></svg>
+                                {% else %}<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                {% endif %}
+                            </div>
+                            <div class="loc-name" data-loc-slug="{{ slug }}">{{ loc.name }}</div>
+                            {% if loc.pickup_fee|float == 0 %}
+                            <div class="loc-fee free" data-i18n="res.loc_fee_free">Falas</div>
+                            {% else %}
+                            {% if slug == 'hotel' %}
+                            <div class="loc-fee" id="pickup-hotel-fee">100 LEK/km</div>
+                            {% else %}
+                            <div class="loc-fee">+{{ (loc.pickup_fee|float * 100)|round(0)|int }} LEK</div>
+                            {% endif %}
+                            {% endif %}
+                            {% if slug == 'hotel' %}
+                            <div class="hotel-addr-badge" id="pickup-hotel-badge"></div>
+                            <button class="hotel-clear-btn" id="pickup-hotel-clear" onclick="event.stopPropagation();clearHotelLocation('pickup')" title="Hiq zgjedhjen" style="display:none;">✕</button>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="pickup_location" id="pickup_location_val"
+                           value="{{ locations.values()|first|attr('name') if locations else 'Zyra Rental13' }}">
+
+                    <div style="margin-top:14px;"></div>
+                    <label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:8px;" data-i18n="res.dropoff_loc">Vendi i Dorëzimit</label>
+                    <div class="loc-grid" id="dropoff-grid">
+                        {% for slug, loc in locations.items() %}
+                        <div class="loc-card {%- if loop.first %} selected{%- endif %}"
+                             id="loc-dropoff-{{ slug }}"
+                             onclick="{%- if slug == 'hotel' %}openHotelModal('dropoff'){%- else %}selectLocation('dropoff','{{ loc.name }}','{{ slug }}',{{ (loc.dropoff_fee|float * 100)|round(0)|int }}){%- endif %}">
+                            <div class="loc-icon">
+                                {% if slug == 'office' %}<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                {% elif slug == 'port' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2v10l4 4"/></svg>
+                                {% elif slug == 'hotel' %}<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                {% elif slug == 'airport' %}<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 4c-2 0-4 2-4 2L5 7.2l4.9 4.9"/><path d="M10 11l-5 5 1.5 1.5 5-5"/><path d="M14 13l5 5-1.5 1.5-5-5"/></svg>
+                                {% else %}<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                {% endif %}
+                            </div>
+                            <div class="loc-name" data-loc-slug="{{ slug }}">{{ loc.name }}</div>
+                            {% if loc.dropoff_fee|float == 0 %}
+                            <div class="loc-fee free" data-i18n="res.loc_fee_free">Falas</div>
+                            {% else %}
+                            {% if slug == 'hotel' %}
+                            <div class="loc-fee" id="dropoff-hotel-fee">100 LEK/km</div>
+                            {% else %}
+                            <div class="loc-fee">+{{ (loc.dropoff_fee|float * 100)|round(0)|int }} LEK</div>
+                            {% endif %}
+                            {% endif %}
+                            {% if slug == 'hotel' %}
+                            <div class="hotel-addr-badge" id="dropoff-hotel-badge"></div>
+                            <button class="hotel-clear-btn" id="dropoff-hotel-clear" onclick="event.stopPropagation();clearHotelLocation('dropoff')" title="Hiq zgjedhjen" style="display:none;">✕</button>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="dropoff_location" id="dropoff_location_val"
+                           value="{{ locations.values()|first|attr('name') if locations else 'Zyra Rental13' }}">
+
+                    <div id="delivery-info-banner" class="delivery-banner">
+                        <span id="delivery-banner-text"></span>
+                    </div>
+
+                    <input type="hidden" name="location_fee_eur"         id="location_fee_eur"         value="0">
+                    <input type="hidden" name="location_fee_lek"         id="location_fee_lek"         value="0">
+                    <input type="hidden" name="pickup_fee_lek"           id="pickup_fee_lek_val"       value="0">
+                    <input type="hidden" name="dropoff_fee_lek"          id="dropoff_fee_lek_val"      value="0">
+                    <input type="hidden" name="pickup_delivery_service"  id="pickup_delivery_service_val"  value="none">
+                    <input type="hidden" name="dropoff_delivery_service" id="dropoff_delivery_service_val" value="none">
+                </div>
+
+                <!-- SHËRBIMET -->
+                {% if services %}
+                {% set excluded_service_names = ['Basic','Km Pa Limit','Unlimited Km','Karrige Fëmijësh','Sixholi Fëmijëve','Sixholi i Fëmijëve','Child Seat','Shofer i Dytë','Second Driver','Larje Makine','Car Wash','Kalim Kufiri','Cross Border'] %}
+                {% set individual = services | selectattr('recommended', 'equalto', 0) | rejectattr('name', 'in', excluded_service_names) | list %}
+                {% set packages   = services | selectattr('recommended', 'equalto', 1) | rejectattr('name', 'in', excluded_service_names) | list %}
+                {% if individual or packages %}
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_insurance">Opsionet e Sigurimit</div>
+
+                    <!-- Shënim Depozitë -->
+                    <div style="background:rgba(255,193,7,0.10);border:1px solid rgba(255,193,7,0.35);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;">
+                        <span style="font-size:1.1rem;line-height:1.4;">⚠️</span>
+                        <span style="font-size:12.5px;color:#7a6000;line-height:1.5;" data-i18n="res.insurance_warn_text">
+                            <strong>Kujdes:</strong> Nëse nuk zgjidhni një paketë sigurimi, do t'ju kërkohet të lini një <strong>depozitë prej 40,000 LEK cash</strong> në zyrën tonë gjatë marrjes së makinës. Kjo shumë <strong>kthehet plotësisht</strong> nëse makina kthehet pa dëmtime.
+                        </span>
+                    </div>
+
+                    {% if individual %}
+                    <div class="svc-group-label" data-i18n="res.grp_individual">Individual</div>
+                    <div class="svc-list">
+                        {% for s in individual %}
+                        {% set is_basic = s.name|lower == 'basic' %}
+                        <div class="svc-card{% if is_basic %} selected{% endif %}"
+                             id="svc-{{ s.id }}"
+                             data-svc-id="{{ s.id }}"
+                             data-svc-price="{{ s.price }}"
+                             data-svc-name="{{ s.name }}"
+                             data-svc-key="{{ s.name|lower|replace(' ','_')|replace('–','_')|replace('-','_') }}"
+                             data-svc-onetime="{% if is_basic %}1{% else %}0{% endif %}"
+                             {% if not is_basic %}onclick="toggleServiceFromCard(this)"{% else %}style="cursor:default;"{% endif %}>
+                            <input type="checkbox" name="service_id" value="{{ s.id }}" {% if is_basic %}checked{% endif %} style="display:none">
+                            <div class="check-box"><span class="check-mark">✓</span></div>
+                            <div class="svc-info">
+                                <div class="svc-top">
+                                    <span class="svc-name svc-translatable-name">{{ s.name }}{% if is_basic %} <span class="svc-default-badge" style="font-size:10px;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 6px;vertical-align:middle;margin-left:4px;" data-i18n="res.default_badge">Default</span>{% endif %}</span>
+                                    <span class="svc-price">{{ (s.price|float * 100)|round(0)|int }} LEK {% if is_basic %}<span data-i18n="res.one_time">(një herë)</span>{% else %}<span data-i18n="res.per_day">/ditë</span>{% endif %}</span>
+                                </div>
+                                <div class="svc-desc svc-translatable-desc">{{ s.description }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if packages %}
+                    <div class="svc-group-label" data-i18n="res.grp_packages">Paketa</div>
+                    <div class="svc-list">
+                        {% for s in packages %}
+                        <div class="svc-card" id="svc-{{ s.id }}" data-svc-id="{{ s.id }}" data-svc-price="{{ s.price }}" data-svc-name="{{ s.name }}" data-svc-key="{{ s.name|lower|replace(' ','_')|replace('–','_')|replace('-','_') }}" onclick="toggleServiceFromCard(this)">
+                            <input type="checkbox" name="service_id" value="{{ s.id }}" style="display:none">
+                            <div class="check-box"><span class="check-mark">✓</span></div>
+                            <div class="svc-info">
+                                <div class="svc-top">
+                                    <span class="svc-name svc-translatable-name">{{ s.name }}</span>
+                                    <span class="svc-price">{{ (s.price|float * 100)|round(0)|int }} LEK <span data-i18n="res.per_day">/ditë</span></span>
+                                </div>
+                                <div class="svc-desc svc-translatable-desc">{{ s.description }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endif %}
+
+                <!-- EKSTRA -->
+                <div class="form-section">
+                    <div class="section-label" data-i18n="res.sec_extras">Opsione Shtesë</div>
+
+                    {# ── KM OPSIONI ── #}
+                    <div class="extra-grid" style="margin-bottom:8px;">
+                        <div class="extra-card selected" id="extra-km-limited" onclick="selectKm('limited')">
+                            <input type="radio" name="km_option" value="limited" checked style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg></div>
+                            <div class="extra-name">{% if extra_services and extra_services.km_limited is defined %}{{ extra_services.km_limited.name }}{% else %}100 km / ditë{% endif %}</div>
+                            <div class="extra-price free">Falas</div>
+                        </div>
+                        {% if extra_services and extra_services.km_unlimited is defined %}
+                        <div class="extra-card" id="extra-km-unlimited" onclick="selectKm('unlimited')">
+                            <input type="radio" name="km_option" value="unlimited" style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+                            <div class="extra-name">{{ extra_services.km_unlimited.name }}</div>
+                            {% if extra_services.km_unlimited.price_lek == 0 %}
+                            <div class="extra-price free" id="km-price-display">Falas</div>
+                            {% else %}
+                            <div class="extra-price" id="km-price-display">{{ extra_services.km_unlimited.price_lek }} LEK / ditë</div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {# ── EXTRAS DINAMIKE NGA DB ── #}
+                    <div class="extra-grid">
+                        {% if extra_services and extra_services.childseat is defined %}
+                        <div class="extra-card" id="extra-childseat" onclick="toggleExtra('childseat', this)">
+                            <input type="checkbox" name="extra_childseat" value="1" style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v7M9 14h6"/><path d="M9 21v-4M15 21v-4"/></svg></div>
+                            <div class="extra-name">{{ extra_services.childseat.name }}</div>
+                            <div class="extra-price">{{ extra_services.childseat.price_lek }} LEK /ditë</div>
+                        </div>
+                        {% endif %}
+                        {% if extra_services and extra_services.driver2 is defined %}
+                        <div class="extra-card" id="extra-driver2" onclick="toggleExtra('driver2', this)">
+                            <input type="checkbox" name="extra_driver2" value="1" style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                            <div class="extra-name">{{ extra_services.driver2.name }}</div>
+                            <div class="extra-price">{{ extra_services.driver2.price_lek }} LEK</div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="extra-grid" style="margin-top:8px;">
+                        {% if extra_services and extra_services.carwash is defined %}
+                        <div class="extra-card" id="extra-carwash" onclick="toggleExtra('carwash', this)">
+                            <input type="checkbox" name="extra_carwash" value="1" style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></div>
+                            <div class="extra-name">{{ extra_services.carwash.name }}</div>
+                            <div class="extra-price" id="carwash-price-display">{{ extra_services.carwash.price_lek }} LEK</div>
+                        </div>
+                        {% endif %}
+                        {% if extra_services and extra_services.crossborder is defined %}
+                        <div class="extra-card" id="extra-crossborder" onclick="toggleExtra('crossborder', this)">
+                            <input type="checkbox" name="extra_crossborder" value="1" style="display:none">
+                            <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+                            <div class="extra-name">{{ extra_services.crossborder.name }}</div>
+                            <div class="extra-price">{{ extra_services.crossborder.price_lek }} LEK</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <input type="hidden" name="km_option"    id="km_option_val" value="limited">
+                <input type="hidden" name="extra_fee_usd" id="extra_fee_usd" value="0">
+                <input type="hidden" name="lang" id="reservation_lang" value="">
+
+                <!-- Mesazh minimum 2 ditë -->
+                <div id="min-days-msg" style="display:none;margin-bottom:12px;background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.25);border-radius:12px;padding:14px 16px;text-align:center;">
+                  <div style="font-size:13px;font-weight:800;color:#16a34a;margin-bottom:6px;">&#9888;&#65039; Minimumi i rezervimit është 2 ditë</div>
+                  <div style="font-size:12px;color:#555;margin-bottom:10px;">Për rezervime 1-ditore na kontaktoni direkt në WhatsApp.</div>
+                  <a href="https://wa.me/355699788808?text=Pershendetje%2C%20dua%20te%20rezervoj%20nje%20makine%20per%201%20dite."
+                     target="_blank" rel="noopener"
+                     style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:10px;border:1px solid rgba(37,211,102,.3);background:rgba(37,211,102,.12);color:#16a34a;font-weight:800;text-decoration:none;font-size:13px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#16a34a"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                    Na kontaktoni në WhatsApp
+                  </a>
+                </div>
+
+                <button type="submit" class="submit-btn" data-i18n="res.submit_btn">Shto në Kosh &amp; Vazhdo →</button>
+
+                <a href="https://wa.me/355699788808?text=Pershendetje%2C%20dua%20te%20rezervoj%20nje%20makine."
+                   target="_blank" rel="noopener"
+                   style="display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;width:100%;padding:12px 18px;border-radius:12px;border:1px solid rgba(37,211,102,.25);background:rgba(37,211,102,.08);color:#16a34a;font-weight:800;text-decoration:none;transition:all .2s;font-size:14px;">
+                  <span data-i18n="res.wa_btn">WhatsApp</span>
+                </a>
+
+                <p style="margin-top:14px;font-size:11px;color:var(--muted);text-align:center;line-height:1.6;display:flex;align-items:flex-start;justify-content:center;gap:6px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;opacity:.6;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span data-i18n="res.privacy_note">Të dhënat tuaja janë të sigurta dhe të mbrojtura.</span>
+                </p>
+
+                <!-- NOTES -->
+                <div style="margin-top:20px;background:rgba(255,193,7,0.07);border:1px solid rgba(255,193,7,0.3);border-radius:14px;padding:16px 18px;">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#b45309;margin-bottom:12px;" data-i18n="notes.title">&#9888;&#65039; Shënime të Rëndësishme</div>
+                    <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;">
+                        <li style="display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.55;">
+                            <span style="color:#b45309;flex-shrink:0;">&#8226;</span>
+                            <span data-i18n="notes.n1">Nuk lejohet të ulesh me pantallona të lagura plazhi në makinë.</span>
+                        </li>
+                        <li style="display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.55;">
+                            <span style="color:#b45309;flex-shrink:0;">&#8226;</span>
+                            <span data-i18n="notes.n2">Ju lutemi respektoni kufijtë e shpejtësisë në rrugë.</span>
+                        </li>
+                        <li style="display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.55;">
+                            <span style="color:#b45309;flex-shrink:0;">&#8226;</span>
+                            <span data-i18n="notes.n3">Ka kamera të fshehura për kontrollin e shpejtësisë.</span>
+                        </li>
+                        <li style="display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.55;">
+                            <span style="flex-shrink:0;">&#9981;</span>
+                            <span data-i18n="notes.n4">Politika e karburantit: merrni makinën me të njëjtën sasi, ktheni me të njëjtën sasi.</span>
+                        </li>
+                    </ul>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── HOTEL MODAL ──────────────────────────────────────────────────── -->
+<div class="hotel-overlay" id="hotelOverlay" onclick="closeHotelModal(event)">
+    <div class="hotel-modal" role="dialog" aria-modal="true" aria-labelledby="hotelModalTitle">
+
+        <!-- Header blu -->
+        <div class="hm-header">
+            <button class="hotel-modal-close" onclick="closeHotelModalBtn()" aria-label="Mbyll">✕</button>
+            <div class="hm-header-icon">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <p class="hm-title" id="hotelModalTitle" data-i18n="res.hm_title">Vendos Lokacionin</p>
+            <p class="hm-sub" data-i18n="res.hm_sub">Shkruaj adresën — sistemi llogarit distancën dhe tarifën automatikisht.</p>
+        </div>
+
+        <!-- Body -->
+        <div class="hm-body">
+
+            <div class="hotel-modal-field">
+                <label data-i18n="res.hm_hotel_name">Emri i Hotelit / Vendndodhjes</label>
+                <input type="text" id="hotelNameInput" placeholder="p.sh. Hotel Adriatik" data-i18n="hm.ph_hotel" data-i18n-target="placeholder" autocomplete="off">
+            </div>
+
+            <div class="hotel-modal-field">
+                <label data-i18n="res.hm_address">Adresa e Plotë *</label>
+                <input type="text" id="hotelAddressInput"
+                       placeholder="p.sh. Autostrada Tiranë-Durrës Km 7, Tiranë" data-i18n="hm.ph_address" data-i18n-target="placeholder"
+                       autocomplete="off" oninput="onAddressInput()">
+            </div>
+
+            <div class="hotel-modal-field">
+                <label data-i18n="hm.notes_label">Detaje Shtesë</label>
+                <textarea id="hotelNotesInput" rows="2" placeholder="p.sh. Hyrja kryesore, pranë restorantit..." data-i18n="hm.ph_notes" data-i18n-target="placeholder"></textarea>
+            </div>
+
+            <!-- Tarifa info -->
+            <div class="hm-tariff-row">
+                <span class="hm-tariff-icon">🛣️</span>
+                <div class="hm-tariff-text">
+                    <span data-i18n="res.hm_tariff">Tarifa: 100 LEK / km nga zyra jonë</span>
+                </div>
+            </div>
+
+            <!-- Rezultati distancës (auto) -->
+            <div class="dist-box" id="distBox"></div>
+
+            <!-- Konfirmo -->
+            <button class="hotel-modal-btn" id="hotelConfirmBtn" onclick="confirmHotelLocation()">
+                <span data-i18n="hm.confirm_btn">✓  Konfirmo Lokacionin</span>
+            </button>
+
+        </div><!-- /hm-body -->
+    </div>
+</div>
+
+
+<div id="res-data"
+     data-car-price="{{ car.effective_price }}"
+     data-car-base-price="{{ car.price_per_day }}"
+     data-car-seasonal-price="{{ car.seasonal_price or 0 }}"
+     {% if seasonal_rule %}data-seasonal-start-month="{{ seasonal_rule.start_month }}" data-seasonal-start-day="{{ seasonal_rule.start_day }}" data-seasonal-end-month="{{ seasonal_rule.end_month }}" data-seasonal-end-day="{{ seasonal_rule.end_day }}" data-seasonal-multiplier="{{ seasonal_rule.multiplier }}"{% endif %}
+     data-car-brand="{{ car.brand }}"
+     data-car-model="{{ car.model }}"
+     data-car-year="{{ car.year }}"
+     data-car-seats="{{ car.seats }}"
+     data-car-transmission="{{ car.transmission }}"
+     data-car-fuel="{{ car.fuel }}"
+     data-car-photo="{% if car.photos %}{{ car.photos.split(',')[0].strip() }}{% endif %}"
+     data-booked-dates='{{ booked_dates | tojson }}'></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+var resData = document.getElementById('res-data');
+// carPricePerDay: DB ruan vlerën /100 (p.sh. 30 = 3000 LEK)
+var EUR_RATE = 100; // konstante — DB ruan LEK/100
+var carBasePriceLek     = Math.round(Number(resData.dataset.carBasePrice     || 0) * 100);
+var carSeasonalPriceLek = Math.round(Number(resData.dataset.carSeasonalPrice || 0) * 100);
+var carPricePerDay      = Math.round(Number(resData.dataset.carPrice         || 0) * 100);
+
+// ── Çmimet e extras nga DB (dinamike) ──
+var EXTRA_KM_LEK         = {{ extra_services.km_unlimited.price_lek    if extra_services and extra_services.km_unlimited    is defined else 550 }};
+var EXTRA_DRIVER2_LEK    = {{ extra_services.driver2.price_lek         if extra_services and extra_services.driver2         is defined else 4400 }};
+var EXTRA_CHILDSEAT_LEK  = {{ extra_services.childseat.price_lek       if extra_services and extra_services.childseat       is defined else 500 }};
+var EXTRA_CARWASH_LEK    = {{ extra_services.carwash.price_lek         if extra_services and extra_services.carwash         is defined else 1000 }};
+var EXTRA_CROSSBORDER_LEK= {{ extra_services.crossborder.price_lek     if extra_services and extra_services.crossborder     is defined else 4000 }};
+
+// Sezoni — datat nga data attributes
+var seasonalStartMonth = parseInt(resData.dataset.seasonalStartMonth || 0);
+var seasonalStartDay   = parseInt(resData.dataset.seasonalStartDay   || 0);
+var seasonalEndMonth   = parseInt(resData.dataset.seasonalEndMonth   || 0);
+var seasonalEndDay     = parseInt(resData.dataset.seasonalEndDay     || 0);
+var hasSeason = seasonalStartMonth > 0 && carSeasonalPriceLek > 0;
+
+function isDateInSeason(dateStr) {
+  if (!hasSeason || !dateStr) return false;
+  var d    = new Date(dateStr);
+  var year = d.getFullYear();
+  var ss   = new Date(year, seasonalStartMonth - 1, seasonalStartDay);
+  var se   = new Date(year, seasonalEndMonth   - 1, seasonalEndDay);
+  if (se < ss) se = new Date(year + 1, seasonalEndMonth - 1, seasonalEndDay);
+  return d >= ss && d <= se;
+}
+
+function updateSeasonalPrice(startDateStr, endDateStr) {
+  var isSeas = hasSeason && (isDateInSeason(startDateStr) || isDateInSeason(endDateStr));
+  carPricePerDay = isSeas ? carSeasonalPriceLek : carBasePriceLek;
+  var disp  = document.getElementById('car-price-display');
+  if (disp)  disp.textContent = carPricePerDay.toLocaleString('sq-AL');
+  var badge = document.getElementById('seasonal-badge');
+  if (badge) badge.style.display = isSeas ? 'inline' : 'none';
+}
+var selectedSvcPrices = {};
+var selectedSvcNames  = {};
+var selectedDays = 0;
+
+// Llogarit ditët duke marrë parasysh orën
+function calcDaysWithTime(baseDays) {
+  var pt = document.getElementById('field_pickup_time');
+  var dt = document.getElementById('field_dropoff_time');
+  if (!pt || !dt || !pt.value || !dt.value) return baseDays + 1;
+  var pickup  = pt.value.split(':').map(Number);
+  var dropoff = dt.value.split(':').map(Number);
+  var pickupMins  = pickup[0]  * 60 + pickup[1];
+  var dropoffMins = dropoff[0] * 60 + dropoff[1];
+  // Nëse kthimi është pas marrjes (edhe 1 min) → ditë shtesë
+  if (dropoffMins > pickupMins) return baseDays + 1;
+  return baseDays;
+}
+
+// Merr orën aktuale lokale të rounduar në 30 min
+function getCurrentTimeRounded() {
+  var now = new Date();
+  var h = now.getHours();
+  var m = now.getMinutes();
+  // Round up to next 30 min slot
+  if (m > 0 && m <= 30) { m = 30; }
+  else if (m > 30) { h = h + 1; m = 0; }
+  if (h >= 24) { h = 23; m = 59; }
+  return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+}
+
+// Kontrollo nëse data është sot
+function isToday(dateStr) {
+  if (!dateStr) return false;
+  var today = new Date();
+  var d = new Date(dateStr);
+  return d.getFullYear() === today.getFullYear() &&
+         d.getMonth()    === today.getMonth() &&
+         d.getDate()     === today.getDate();
+}
+
+// Shto ora automatike nëse mungon, dhe validim për datën e sotme
+function autoFillAndValidateTimes() {
+  var sd = document.getElementById('start_date').value;
+  var ptEl = document.getElementById('field_pickup_time');
+  var dtEl = document.getElementById('field_dropoff_time');
+  if (!ptEl || !dtEl) return;
+
+  var currentRounded = getCurrentTimeRounded();
+
+  // Nëse data e marrjes është sot dhe ora e marrjes nuk është zgjedhur → plotëso automatikisht
+  if (isToday(sd) && !ptEl.value) {
+    ptEl.value = currentRounded;
+  }
+
+  // Nëse data e marrjes është sot → vendos min orën si orën aktuale
+  if (isToday(sd)) {
+    ptEl.min = currentRounded;
+    // Nëse ora e zgjedhur është në të kaluarën → korrigjo
+    if (ptEl.value && ptEl.value < currentRounded) {
+      ptEl.value = currentRounded;
+      // Trego mesazh
+      showTimeWarning();
+    }
+  } else {
+    ptEl.min = '00:00';
+  }
+}
+
+var _timeWarnShown = false;
+function showTimeWarning() {
+  if (_timeWarnShown) return;
+  _timeWarnShown = true;
+  var warn = document.getElementById('time-warning');
+  if (!warn) {
+    warn = document.createElement('div');
+    warn.id = 'time-warning';
+    warn.style.cssText = 'background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:#d97706;margin-top:6px;';
+    warn.innerHTML = '⚠️ Ora e marrjes u përditësua — nuk mund të zgjidhni orë në të kaluarën.';
+    var ptEl = document.getElementById('field_pickup_time');
+    if (ptEl && ptEl.parentNode) ptEl.parentNode.appendChild(warn);
+  }
+  setTimeout(function() {
+    warn.style.display = 'none';
+    _timeWarnShown = false;
+  }, 4000);
+}
+
+// Kur ndryshon ora → rillogarit ditët + validim
+function onTimeChange() {
+  var sd = document.getElementById('start_date').value;
+  var ed = document.getElementById('end_date').value;
+
+  // Validim: nëse sot, ora nuk mund të jetë në të kaluarën
+  if (isToday(sd)) {
+    var ptEl = document.getElementById('field_pickup_time');
+    var currentRounded = getCurrentTimeRounded();
+    if (ptEl && ptEl.value && ptEl.value < currentRounded) {
+      ptEl.value = currentRounded;
+      showTimeWarning();
+    }
+  }
+
+  if (!sd || !ed) return;
+  var start = new Date(sd), end = new Date(ed);
+  var baseDays = Math.round((end - start) / 86400000);
+  selectedDays = calcDaysWithTime(baseDays);
+  updateSummary();
+}
+
+// Tarifat e ekstrave — gjithmonë në LEK
+var deliveryFekLek = 0;   // tarifa totale lokacionit (pickup + dropoff)
+var kmFeeLekPerDay = 0;
+var driver2Fee = 0;
+var childseatSelected = false;
+var childseatFee = 0;
+var currentKm = 'limited';
+var carwashFee = 0, crossborderFee = 0;
+var currentPickupLocation  = 'Zyra Rental13';
+var currentDropoffLocation = 'Zyra Rental13';
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Nëse data e marrjes është sot (pre-filled) → auto-plotëso orën
+    setTimeout(function() {
+      var sd = document.getElementById('start_date').value;
+      if (sd) autoFillAndValidateTimes();
+    }, 300);
+
+    var bookedDates = JSON.parse(resData.dataset.bookedDates || '[]');
+    // Ndërto set me të gjitha datat e zëna (çdo ditë individuale)
+    var bookedSet = new Set();
+    bookedDates.forEach(function(range) {
+        var start = new Date(range.from || range);
+        var end   = new Date(range.to   || range);
+        var cur = new Date(start);
+        while (cur <= end) {
+            bookedSet.add(cur.toISOString().split('T')[0]);
+            cur.setDate(cur.getDate() + 1);
+        }
+    });
+
+    flatpickr('#datePicker', {
+        mode: 'range', dateFormat: 'Y-m-d', minDate: 'today', disable: bookedDates,
+        {% if pre_start_date and pre_end_date %}
+        defaultDate: ['{{ pre_start_date }}', '{{ pre_end_date }}'],
+        {% endif %}
+        onChange: function (dates) {
+            if (dates.length === 2) {
+                document.getElementById('start_date').value = dates[0].toISOString().split('T')[0];
+                document.getElementById('end_date').value   = dates[1].toISOString().split('T')[0];
+                updateSeasonalPrice(
+                  document.getElementById('start_date').value,
+                  document.getElementById('end_date').value
+                );
+                // Auto-plotëso orën nëse data e marrjes është sot
+                autoFillAndValidateTimes();
+                // Llogarit ditët bazuar në orën e marrjes dhe kthimit
+                var baseDays = Math.round((dates[1] - dates[0]) / 86400000);
+                selectedDays = calcDaysWithTime(baseDays);
+                updateCarwashLabel();
+                updateSummary();
+            }
+        },
+        onDayCreate: function(dObj, dStr, fp, dayElem) {
+            // Ngjyros datat e zëna me të kuqe
+            var dateStr = dayElem.dateObj
+                ? dayElem.dateObj.toISOString().split('T')[0]
+                : null;
+            if (dateStr && bookedSet.has(dateStr)) {
+                dayElem.classList.add('booked-day');
+                dayElem.title = 'E zënë';
+            }
+        }
+    });
+});
+
+function toggleServiceFromCard(el) {
+    toggleService(Number(el.dataset.svcId), Number(el.dataset.svcPrice), el.dataset.svcName, el);
+}
+
+// Tarifat individuale të lokacionit (LEK) - GLOBAL
+var pickupFeeLek  = 0;
+var dropoffFeeLek = 0;
+
+function selectLocation(side, locationName, deliveryType, lek) {
+    // 1. Çzgjidh kartat e këtij side dhe zgjidh të re-ën
+    document.querySelectorAll('#' + side + '-grid .loc-card').forEach(function(el){ el.classList.remove('selected'); });
+    var cardEl = document.getElementById('loc-' + side + '-' + deliveryType);
+    if (cardEl) cardEl.classList.add('selected');
+
+    // 2. Ruaj lokacionin dhe tipin NË DOM PARA se të lexojmë pType/dType
+    document.getElementById(side + '_location_val').value = locationName;
+    document.getElementById(side + '_delivery_service_val').value = deliveryType || 'none';
+
+    currentPickupLocation  = (side === 'pickup')  ? locationName : currentPickupLocation;
+    currentDropoffLocation = (side === 'dropoff') ? locationName : currentDropoffLocation;
+
+    // 3. Lexo të dyja tipet PASI u shkruan vlerat e reja
+    var pType = document.getElementById('pickup_delivery_service_val').value;
+    var dType = document.getElementById('dropoff_delivery_service_val').value;
+    var bothAirport = (pType === 'airport' && dType === 'airport');
+
+    // 4. Cakto tarifat — lek vjen direkt si LEK nga template (loc.fee * 100 = LEK)
+    //    Aeroporti ka çmim fiks nga DB (25 EUR ≈ 2000+ LEK), por ne e hardcode-ojmë:
+    //    vetëm 1 aeroport = 2000 LEK, të dyja = 1500 LEK secila
+    // Llogarit tarifën e side-it aktual pa asnjë kusht të jashtëm
+    var rawLek = (deliveryType === 'airport') ? 2000 : lek;
+    if (side === 'pickup')  pickupFeeLek  = rawLek;
+    else                    dropoffFeeLek = rawLek;
+
+    // Rregullim bothAirport: nëse të dyja janë aeroport → 1500 secila
+    if (bothAirport) {
+        pickupFeeLek  = 1500;
+        dropoffFeeLek = 1500;
+    } else {
+        // Nëse vetëm njëra anë është aeroport, siguro 2000 (jo 1500 e mbetur)
+        if (pType === 'airport') pickupFeeLek  = 2000;
+        if (dType === 'airport') dropoffFeeLek = 2000;
+    }
+
+    // 5. TOTALI = pickup + dropoff
+    deliveryFekLek = pickupFeeLek + dropoffFeeLek;
+
+    updateAirportBadges(bothAirport);
+
+    document.getElementById('location_fee_lek').value  = deliveryFekLek;
+    document.getElementById('location_fee_eur').value  = 0;
+    document.getElementById('pickup_fee_lek_val').value  = pickupFeeLek;
+    document.getElementById('dropoff_fee_lek_val').value = dropoffFeeLek;
+
+    // Banner — trego breakdown saktë
+    var banner = document.getElementById('delivery-info-banner');
+    if (deliveryFekLek > 0) {
+        var _t = (window.i18n && window.i18n.t) ? window.i18n.t.bind(window.i18n) : function(k){ return k; };
+        var parts = [];
+        if (pickupFeeLek  > 0) parts.push('↑ ' + pickupFeeLek.toLocaleString('sq-AL')  + ' LEK');
+        if (dropoffFeeLek > 0) parts.push('↓ ' + dropoffFeeLek.toLocaleString('sq-AL') + ' LEK');
+        var totalStr = deliveryFekLek.toLocaleString('sq-AL') + ' LEK';
+        document.getElementById('delivery-banner-text').textContent =
+            parts.length > 1 ? parts.join(' + ') + ' = ' + totalStr : totalStr;
+        banner.style.display = 'block';
+    } else {
+        banner.style.display = 'none';
+    }
+    updateSummary();
+}
+
+function updateAirportBadges(both) {
+    ['pickup', 'dropoff'].forEach(function(side) {
+        var card = document.getElementById('loc-' + side + '-airport');
+        if (!card) return;
+        var feeEl = card.querySelector('.loc-fee');
+        if (!feeEl) return;
+        if (card.classList.contains('selected')) {
+            feeEl.textContent = both ? '1,500 LEK' : '2,000 LEK';
+        }
+    });
+}
+
+function checkDriverAge(val) {
+    var age    = parseInt(val);
+    var box    = document.getElementById('age-alert');
+    var btn    = document.querySelector('.submit-btn');
+    if (!box) return;
+    if (!val || isNaN(age)) {
+        box.style.display = 'none';
+        if (btn) btn.disabled = false;
+        return;
+    }
+    var _t = (window.i18n && window.i18n.t) ? window.i18n.t.bind(window.i18n) : function(k){ return k; };
+    if (age < 21) {
+        box.style.display = 'block';
+        box.style.background = 'rgba(220,53,69,0.07)';
+        box.style.border = '1px solid rgba(220,53,69,0.25)';
+        box.style.color = '#c0392b';
+        box.innerHTML = _t('res.age_too_young');
+        if (btn) btn.disabled = true;
+    } else {
+        box.style.display = 'block';
+        box.style.background = 'rgba(22,163,74,0.07)';
+        box.style.border = '1px solid rgba(22,163,74,0.22)';
+        box.style.color = '#16a34a';
+        box.innerHTML = _t('res.age_ok');
+        if (btn) btn.disabled = false;
+    }
+}
+
+function updateCarwashLabel() {
+    var cwCard  = document.getElementById('extra-carwash');
+    var cwPrice = cwCard ? cwCard.querySelector('.extra-price') : null;
+    if (!cwPrice) return;
+    if (selectedDays >= 5) {
+        // i18n: Falas / Free / Gratuito
+        var freeLbl = window.i18n ? window.i18n.t('svc.free') : 'Falas';
+        cwPrice.innerHTML = '<span style="color:#16a34a;font-weight:700;">' + freeLbl + ' ✓</span> <span style="font-size:10px;color:#999;">(5+ ditë)</span>';
+        cwPrice.className = 'extra-price free';
+        // Nëse ishte zgjedhur → bëje falas automatikisht dhe trego selected
+        if (cwCard && !cwCard.classList.contains('selected')) {
+            // Mos e zgjedh automatikisht — lër user të zgjedhë, por nëse e zgjedh, është falas
+        }
+        carwashFee = 0;
+    } else {
+        var cwPriceLbl = EXTRA_CARWASH_LEK + ' LEK';
+        cwPrice.textContent = cwPriceLbl;
+        cwPrice.className   = 'extra-price';
+        if (cwCard && cwCard.classList.contains('selected')) {
+            carwashFee = EXTRA_CARWASH_LEK;
+        }
+    }
+    updateSummary();
+}
+
+function selectKm(type) {
+    document.getElementById('extra-km-limited').classList.remove('selected');
+    document.getElementById('extra-km-unlimited').classList.remove('selected');
+    document.getElementById('extra-km-' + type).classList.add('selected');
+    document.getElementById('km_option_val').value = type;
+    currentKm = type;
+    kmFeeLekPerDay = type === 'unlimited' ? EXTRA_KM_LEK : 0;
+
+    // Reset Full Casco override on unlimited price label
+    var unlimEl = document.getElementById('extra-km-unlimited');
+    if (unlimEl) {
+        var priceEl = unlimEl.querySelector('.extra-price');
+        if (priceEl && priceEl.getAttribute('data-fc-override')) {
+            priceEl.className = 'extra-price';
+            priceEl.removeAttribute('data-fc-override');
+            priceEl.textContent = EXTRA_KM_LEK === 0 ? 'Falas' : EXTRA_KM_LEK + ' LEK / ditë';
+        }
+    }
+    updateSummary();
+}
+
+function toggleExtra(type, el) {
+    var cb = el.querySelector('input[type="checkbox"]');
+    if (el.classList.contains('selected')) {
+        el.classList.remove('selected'); cb.checked = false;
+        if (type === 'driver2') driver2Fee = 0;
+        if (type === 'childseat') { childseatSelected = false; childseatFee = 0; }
+        if (type === 'carwash') carwashFee = 0;
+        if (type === 'crossborder') crossborderFee = 0;
+    } else {
+        el.classList.add('selected'); cb.checked = true;
+        if (type === 'driver2') driver2Fee = EXTRA_DRIVER2_LEK;
+        if (type === 'childseat') { childseatSelected = true; childseatFee = EXTRA_CHILDSEAT_LEK; }
+        if (type === 'carwash') carwashFee = selectedDays >= 5 ? 0 : EXTRA_CARWASH_LEK;
+        if (type === 'crossborder') crossborderFee = EXTRA_CROSSBORDER_LEK;
+    }
+    updateSummary();
+}
+
+function toggleService(id, price, name, el) {
+    var cb = el.querySelector('input[type="checkbox"]');
+    var isSelected = el.classList.contains('selected');
+
+    // Basic nuk klikohet drejtpërdrejt
+    if (el.dataset.svcName && el.dataset.svcName.toLowerCase() === 'basic') return;
+
+    var basicCard = document.querySelector('.svc-card[data-svc-name="Basic"], .svc-card[data-svc-name="basic"]');
+
+    // Çzgjidh të gjitha (përveç Basic)
+    document.querySelectorAll('.svc-card').forEach(c => {
+        if (c.dataset.svcName && c.dataset.svcName.toLowerCase() === 'basic') return;
+        c.classList.remove('selected');
+        var inp = c.querySelector('input[type="checkbox"]');
+        if (inp) inp.checked = false;
+    });
+
+    selectedSvcPrices = {};
+    selectedSvcNames  = {};
+
+    // Full Casco detection (works for all languages)
+    var normN = (name || '').toLowerCase().replace(/[-–—_]+/g,' ').trim();
+    var isFullCasco = normN.indexOf('full casco') !== -1;
+
+    if (!isSelected) {
+        // Klienti zgjodhi një shërbim → Basic hiqet nga faturimi dhe vizualisht
+        if (basicCard) {
+            basicCard.classList.remove('selected');
+            var bcb = basicCard.querySelector('input[type="checkbox"]');
+            if (bcb) bcb.checked = false;
+        }
+        el.classList.add('selected');
+        if (cb) cb.checked = true;
+        selectedSvcPrices[id] = price;
+        selectedSvcNames[id]  = name;
+
+        // ── Nëse zgjodhëm shërbim tjetër (jo Full Casco), rikthe km nëse ishte FC override ──
+        if (!isFullCasco) {
+            var unlimReset = document.getElementById('extra-km-unlimited');
+            if (unlimReset) {
+                var prReset = unlimReset.querySelector('.extra-price');
+                if (prReset && prReset.getAttribute('data-fc-override')) {
+                    selectKm('limited'); // rikthe në limited + çmim normal
+                }
+            }
+        }
+
+        // ── Full Casco → Km Pa Limit FALAS automatikisht ──
+        if (isFullCasco) {
+            document.getElementById('extra-km-limited').classList.remove('selected');
+            var unlimEl = document.getElementById('extra-km-unlimited');
+            unlimEl.classList.add('selected');
+            document.getElementById('km_option_val').value = 'unlimited';
+            currentKm = 'unlimited';
+            kmFeeLekPerDay = 0; // FALAS me Full Casco
+            var kmPriceEl = unlimEl.querySelector('.extra-price');
+            if (kmPriceEl) {
+                kmPriceEl.className = 'extra-price free';
+                kmPriceEl.setAttribute('data-fc-override', '1');
+                kmPriceEl.textContent = window.i18n ? window.i18n.t('res.free') : 'Falas';
+            }
+        }
+    } else {
+        // Çzgjodhi → Basic rikthehet si default
+        if (basicCard) {
+            basicCard.classList.add('selected');
+            var bcb = basicCard.querySelector('input[type="checkbox"]');
+            if (bcb) bcb.checked = true;
+            var bid = Number(basicCard.dataset.svcId);
+            selectedSvcPrices[bid] = Number(basicCard.dataset.svcPrice);
+            selectedSvcNames[bid]  = basicCard.dataset.svcName;
+        }
+
+        // ── Çzgjodhi Full Casco → kthe km në limited dhe çmim normal ──
+        if (isFullCasco) {
+            selectKm('limited');
+            var unlimEl2 = document.getElementById('extra-km-unlimited');
+            if (unlimEl2) {
+                var kmPriceEl2 = unlimEl2.querySelector('.extra-price');
+                if (kmPriceEl2 && kmPriceEl2.getAttribute('data-fc-override')) {
+                    kmPriceEl2.className = 'extra-price';
+                    kmPriceEl2.removeAttribute('data-fc-override');
+                    kmPriceEl2.textContent = EXTRA_KM_LEK === 0 ? 'Falas' : EXTRA_KM_LEK + ' LEK / ditë';
+                }
+            }
+        }
+    }
+
+    updateSummary();
+}
+
+var DEPOSIT_NO_INSURANCE = 400; // depozitë kur nuk ka sigurим
+
+function hasInsurance() {
+    // Basic nuk konsiderohet si sigurим - vetëm shërbimet e tjera
+    return Object.keys(selectedSvcPrices).some(function(id) {
+        var name = (selectedSvcNames[id] || '').toLowerCase();
+        return name !== 'basic';
+    });
+}
+
+function getDiscount(days) {
+    if (days >= 20) return 0.20;
+    if (days >= 14) return 0.15;
+    return 0;
+}
+
+function updateSummary() {
+    if (selectedDays <= 0) return;
+
+    // Blloko 1 ditë — shfaq mesazh WhatsApp
+    var minDaysMsg = document.getElementById('min-days-msg');
+    var submitBtn  = document.querySelector('.submit-btn');
+    if (selectedDays < 2) {
+        if (minDaysMsg) minDaysMsg.style.display = 'block';
+        if (submitBtn)  submitBtn.style.display  = 'none';
+        return;
+    } else {
+        if (minDaysMsg) minDaysMsg.style.display = 'none';
+        if (submitBtn)  submitBtn.style.display  = '';
+    }
+
+    // carPricePerDay është tashmë LEK (konvertuar me EUR_RATE gjatë init)
+    var carTotal = carPricePerDay * selectedDays;
+
+    // Zbritja për rezervime të gjata — aplikohet vetëm në çmimin e makinës
+    var discountRate = getDiscount(selectedDays);
+    var discountAmt  = Math.round(carTotal * discountRate);
+    var carTotalAfterDiscount = carTotal - discountAmt;
+
+    // Shërbimet — çmimi nga data-svc-price është EUR → konverto
+    var svcTotal = 0;
+    Object.keys(selectedSvcPrices).forEach(function(id) {
+        var card = document.getElementById('svc-' + id);
+        var oneTime = card && card.dataset.svcOnetime === '1';
+        var priceLek = Math.round(selectedSvcPrices[id] * EUR_RATE);
+        svcTotal += priceLek * (oneTime ? 1 : selectedDays);
+    });
+
+    // Ekstra — gjithmonë LEK (driver2Fee, childseatFee, kmFeeLekPerDay etj)
+    var kmTotal        = kmFeeLekPerDay * selectedDays;
+    var childseatTotal = childseatFee * selectedDays;
+    var extraLek       = kmTotal + driver2Fee + childseatTotal + carwashFee + crossborderFee;
+
+    // Tarifa lokacionit — pickup + dropoff (gjithmonë LEK)
+    var locTotal = deliveryFekLek;  // pickupFeeLek + dropoffFeeLek
+
+    // TOTALI FINAL (me zbritje)
+    var grandTotal = carTotalAfterDiscount + svcTotal + extraLek + locTotal;
+
+    document.getElementById('extra_fee_usd').value = extraLek;
+
+    // Shfaq
+    document.getElementById('sum-car').textContent  = carTotal.toLocaleString('sq-AL') + ' LEK';
+    document.getElementById('sum-svc').textContent  = svcTotal > 0 ? svcTotal.toLocaleString('sq-AL') + ' LEK' : '—';
+    document.getElementById('sum-days').textContent = selectedDays + ' ditë';
+
+    // Shfaq rreshtin e zbritjes
+    var discRow = document.getElementById('sum-discount-row');
+    if (discountAmt > 0 && discRow) {
+        discRow.style.display = 'flex';
+        document.getElementById('sum-discount').textContent = '-' + discountAmt.toLocaleString('sq-AL') + ' LEK (' + Math.round(discountRate*100) + '%)';
+    } else if (discRow) {
+        discRow.style.display = 'none';
+    }
+
+    var depRow = document.getElementById('sum-deposit-row');
+    if (depRow) depRow.style.display = 'none';
+
+    // Nota e depozitës — shfaqet vetëm nëse nuk ka sigurим dhe ka zgjedhur data
+    var depositNote = document.getElementById('deposit-note');
+    if (depositNote) {
+        depositNote.style.display = !hasInsurance() ? 'block' : 'none';
+    }
+
+    // Tarifa lokacionit
+    var locRow = document.getElementById('sum-loc-row');
+    if (locTotal > 0) {
+        locRow.style.display = 'flex';
+        // Trego breakdown: "Marrja 1,000 + Dorëzimi 2,000 = 3,000 LEK"
+        var locParts = [];
+        if (pickupFeeLek  > 0) locParts.push(pickupFeeLek.toLocaleString('sq-AL'));
+        if (dropoffFeeLek > 0) locParts.push(dropoffFeeLek.toLocaleString('sq-AL'));
+        var locText = locParts.length > 1
+            ? locParts.join(' + ') + ' = ' + locTotal.toLocaleString('sq-AL') + ' LEK'
+            : locTotal.toLocaleString('sq-AL') + ' LEK';
+        // Kap overflow - nëse teksti është shumë i gjatë, shfaq vetëm totalin
+        if (locText.length > 32) locText = locTotal.toLocaleString('sq-AL') + ' LEK';
+        document.getElementById('sum-loc').textContent = locText;
+    } else {
+        locRow.style.display = 'none';
+    }
+
+    // Ekstra
+    var extRow = document.getElementById('sum-ext-row');
+    if (extraLek > 0) {
+        extRow.style.display = 'flex';
+        var p = [];
+        if (kmTotal > 0)        p.push('Km: ' + kmTotal.toLocaleString('sq-AL') + ' LEK');
+        if (driver2Fee > 0)     p.push('Shofer 2: ' + driver2Fee.toLocaleString('sq-AL') + ' LEK');
+        if (childseatTotal > 0) p.push('Karrige: ' + childseatTotal.toLocaleString('sq-AL') + ' LEK');
+        if (carwashFee > 0)     p.push('Larje: ' + carwashFee.toLocaleString('sq-AL') + ' LEK');
+        if (crossborderFee > 0) p.push('Kufi: ' + crossborderFee.toLocaleString('sq-AL') + ' LEK');
+        document.getElementById('sum-ext').textContent = p.join(' + ');
+    } else {
+        extRow.style.display = 'none';
+    }
+
+    // TOTALI
+    document.getElementById('sum-total').textContent = grandTotal.toLocaleString('sq-AL') + ' LEK';
+}
+
+// ── RUAJ NË localStorage PARA SUBMIT ─────────────────────────────────────────
+document.getElementById('reservationForm').addEventListener('submit', function(e) {
+    // Kontrollo moshën e shoferit
+    var ageVal = parseInt(document.getElementById('field_driver_age').value);
+    if (!ageVal || ageVal < 21) {
+        e.preventDefault();
+        document.getElementById('field_driver_age').focus();
+        checkDriverAge(document.getElementById('field_driver_age').value);
+        document.getElementById('field_driver_age').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+    }
+
+    // Kontrollo nëse klienti ka zgjedhur Hotel pa konfirmuar adresën
+    var pickupIsHotel  = document.getElementById('pickup_delivery_service_val').value  === 'hotel';
+    var dropoffIsHotel = document.getElementById('dropoff_delivery_service_val').value === 'hotel';
+
+    var pickupConfirmed  = document.getElementById('loc-pickup-hotel')  && document.getElementById('loc-pickup-hotel').classList.contains('hotel-confirmed');
+    var dropoffConfirmed = document.getElementById('loc-dropoff-hotel') && document.getElementById('loc-dropoff-hotel').classList.contains('hotel-confirmed');
+
+    if (pickupIsHotel && !pickupConfirmed) {
+        e.preventDefault();
+        openHotelModal('pickup');
+        var box = document.getElementById('distBox');
+        box.style.display = '';
+        box.className = 'dist-box error';
+        box.innerHTML = '<span class="dist-icon">❌</span><div class="dist-text">Ju lutem konfirmoni adresën e hotelit për <strong>Marrjen</strong>.</div>';
+        return false;
+    }
+
+    if (dropoffIsHotel && !dropoffConfirmed) {
+        e.preventDefault();
+        openHotelModal('dropoff');
+        var box = document.getElementById('distBox');
+        box.style.display = '';
+        box.className = 'dist-box error';
+        box.innerHTML = '<span class="dist-icon">❌</span><div class="dist-text">Ju lutem konfirmoni adresën e hotelit për <strong>Dorëzimin</strong>.</div>';
+        return false;
+    }
+
+    var svcList = [];
+    for (var id in selectedSvcPrices) {
+        svcList.push({ id: id, name: selectedSvcNames[id] || '—', price: selectedSvcPrices[id] });
+    }
+    var extrasList = [];
+    if (currentKm === 'unlimited') {
+        extrasList.push({ name: 'Km Pa Limit', price: kmFeeLekPerDay, days: selectedDays, total: kmFeeLekPerDay * selectedDays });
+    } else {
+        extrasList.push({ name: '100 km / ditë', price: 0, days: selectedDays, total: 0 });
+    }
+    var CHILD_PPD = 5;
+    var _t = window.i18n ? window.i18n.t : function(k){ return k; };
+    if (childseatSelected)  extrasList.push({ name: _t('svc.name.childseat'),    price: CHILD_PPD,     days: selectedDays, total: CHILD_PPD * selectedDays });
+    if (driver2Fee > 0)     extrasList.push({ name: _t('svc.name.driver2'),      price: driver2Fee,    days: 1, total: driver2Fee });
+    if (carwashFee > 0)     extrasList.push({ name: _t('svc.name.carwash'),      price: carwashFee,    days: 1, total: carwashFee });
+    if (crossborderFee > 0) extrasList.push({ name: _t('svc.name.crossborder'), price: crossborderFee, days: 1, total: crossborderFee });
+    if (!hasInsurance())    extrasList.push({ name: 'Depozitë Sigurimi', price: 400, days: 1, total: 400, is_deposit: true });
+
+    var carTotal = carPricePerDay * selectedDays;
+    var svcTotal = 0;
+    Object.keys(selectedSvcPrices).forEach(function(id) {
+        var card = document.getElementById('svc-' + id);
+        var oneTime = card && card.dataset.svcOnetime === '1';
+        var priceLek = Math.round(selectedSvcPrices[id] * EUR_RATE);
+        svcTotal += priceLek * (oneTime ? 1 : selectedDays);
+    });
+    var kmTotal  = (currentKm === 'unlimited') ? kmFeeLekPerDay * selectedDays : 0;
+    var extTotal = kmTotal + driver2Fee + (childseatFee || 0) * selectedDays + (carwashFee || 0) + (crossborderFee || 0);
+    var depositFee = 0;
+    var subtotal = carTotal + svcTotal + extTotal + deliveryFekLek;
+    var deposit  = Math.round(subtotal * 0.15);
+
+    var payload = {
+        // Makina
+        car_brand:       resData.dataset.carBrand,
+        car_model:       resData.dataset.carModel,
+        car_year:        resData.dataset.carYear,
+        car_photo:       resData.dataset.carPhoto,
+        price_per_day:   carPricePerDay,
+        // Personale
+        first_name:      document.getElementById('field_first_name').value,
+        last_name:       document.getElementById('field_last_name').value,
+        email:           document.getElementById('field_email').value,
+        phone:           document.getElementById('field_phone').value,
+        license_number:  document.getElementById('field_license_number').value,
+        // Datat & orari
+        start_date:      document.getElementById('start_date').value,
+        end_date:        document.getElementById('end_date').value,
+        pickup_time:     document.getElementById('field_pickup_time').value,
+        dropoff_time:    document.getElementById('field_dropoff_time').value,
+        pickup_location: currentPickupLocation,
+        dropoff_location: currentDropoffLocation,
+        days:            selectedDays,
+        // Shërbime & ekstra
+        services:        svcList,
+        extras:          extrasList,
+        delivery_fee:    deliveryFekLek,
+        deposit_fee:     0,
+        // Totalet (në LEK)
+        car_total:       Math.round(carTotal),
+        svc_total:       Math.round(svcTotal),
+        ext_total:       Math.round(extTotal),
+        subtotal:        subtotal,
+        deposit:         Math.round(subtotal * 0.15)
+    };
+    localStorage.setItem('rental13_checkout', JSON.stringify(payload));
+
+    var langInput = document.getElementById('reservation_lang');
+    if (langInput) {
+        langInput.value = (window.i18n && window.i18n.lang ? window.i18n.lang() : (localStorage.getItem('lang') || 'sq')) || 'sq';
+    }
+});
+
+
+// ── HOTEL MODAL ───────────────────────────────────────────────────────────────
+var _hotelSide = null;
+var hotelLocations = { pickup: null, dropoff: null };
+var _calculatedFee = null; // çmimi i llogaritur nga distanca
+
+// Koordinatat e zyrës (Durrës) — ndrysho nëse zyra lëviz
+// Rruga Jusuf Myzyri, Durrës — Rental 13
+var OFFICE_LAT = 41.3175;
+var OFFICE_LNG = 19.4558;
+
+function openHotelModal(side) {
+    // Ruaj kartën aktuale si "të mëparshme"
+    var curSelected = document.querySelector('#' + side + '-grid .loc-card.selected:not(#loc-' + side + '-hotel)');
+    if (curSelected) {
+        var slugEl = curSelected.querySelector('[data-loc-slug]');
+        if (slugEl) _prevLocation[side] = slugEl.getAttribute('data-loc-slug');
+    }
+    _hotelSide = side;
+    _calculatedFee = null;
+    clearDistResult();
+
+    if (hotelLocations[side]) {
+        document.getElementById('hotelNameInput').value    = hotelLocations[side].name    || '';
+        document.getElementById('hotelAddressInput').value = hotelLocations[side].address || '';
+        document.getElementById('hotelNotesInput').value   = hotelLocations[side].notes   || '';
+        if (hotelLocations[side].fee !== undefined) {
+            _calculatedFee = hotelLocations[side].fee;
+            var _tR = window.i18n ? window.i18n.t : function(k){ return k; };
+            showDistResult('success',
+                hotelLocations[side].km + ' ' + _tR('hm.km_from_office'),
+                hotelLocations[side].fee);
+        }
+    } else {
+        document.getElementById('hotelNameInput').value    = '';
+        document.getElementById('hotelAddressInput').value = '';
+        document.getElementById('hotelNotesInput').value   = '';
+    }
+
+    var t = window.i18n ? window.i18n.t : function(k){ return k; };
+    document.getElementById('hotelModalTitle').textContent =
+        side === 'pickup' ? t('hm.title_pickup') : t('hm.title_dropoff');
+
+    clearDistResult();
+    document.getElementById('hotelOverlay').classList.add('active');
+    setTimeout(function() { document.getElementById('hotelNameInput').focus(); }, 280);
+    document.addEventListener('keydown', hotelEscHandler);
+}
+
+function clearDistResult() {
+    var box = document.getElementById('distBox');
+    if (box) { box.className = 'dist-box'; box.style.display = 'none'; box.innerHTML = ''; }
+    _calculatedFee = null;
+}
+
+function showDistResult(type, text, fee) {
+    var box = document.getElementById('distBox');
+    if (!box) return;
+    box.style.display = '';
+    var icons = { success: '✅', warn: '⚠️', error: '❌', loading: '' };
+    var feeHtml = (fee !== null && fee !== undefined)
+        ? '<span class="dist-fee"> + ' + fee.toLocaleString() + ' LEK</span>'
+        : '';
+    box.className = 'dist-box ' + type;
+    box.innerHTML = '<span class="dist-icon">' + (icons[type]||'') + '</span>' +
+                    '<div class="dist-text">' + text + feeHtml + '</div>';
+    if (type === 'loading') {
+        box.innerHTML = '<div class="spin"></div><div class="dist-text">' + text + '</div>';
+    }
+}
+
+var _distDebounce = null;
+
+function onAddressInput() {
+    _calculatedFee = null;
+    clearTimeout(_distDebounce);
+    var address = document.getElementById('hotelAddressInput').value.trim();
+    if (!address) { clearDistResult(); return; }
+    showDistResult('loading', 'Duke llogaritur...');
+    _distDebounce = setTimeout(calcDistance, 650);
+}
+
+async function calcDistance() {
+    var address = document.getElementById('hotelAddressInput').value.trim();
+    if (!address) {
+        var box = document.getElementById('distBox');
+        box.className = 'dist-box'; box.innerHTML = ''; box.style.display = 'none';
+        _calculatedFee = null;
+        return;
+    }
+
+    showDistResult('loading', 'Duke llogaritur distancën...');
+
+    // Funksion ndihmës: distancë ajrore Haversine (km)
+    function haversineKm(lat1, lng1, lat2, lng2) {
+        var R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLng = (lng2 - lng1) * Math.PI / 180;
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+                Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+                Math.sin(dLng/2)*Math.sin(dLng/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    // Funksion ndihmës: llogarit tarifën
+    function calcFee(km) {
+        return km * 100; // 100 LEK/km
+    }
+
+    // Funksion ndihmës: shfaq rezultatin final
+    function showFinal(distanceKm, isEstimate) {
+        var fee = calcFee(distanceKm);
+        _calculatedFee = fee;
+        hotelLocations[_hotelSide] = hotelLocations[_hotelSide] || {};
+        hotelLocations[_hotelSide].km  = distanceKm;
+        hotelLocations[_hotelSide].fee = fee;
+        var prefix = isEstimate ? '~' : '';
+        var box = document.getElementById('distBox');
+        box.style.display = '';
+        var _t = window.i18n ? window.i18n.t : function(k){ return k; };
+        var kmLabel = _t('hm.km_from_office');
+        box.className = 'dist-box warn';
+        box.innerHTML = '<span class="dist-icon">📍</span><div class="dist-text">'
+            + prefix + distanceKm + ' km nga zyra'
+            + '<span class="dist-fee"> → ' + fee.toLocaleString() + ' LEK</span></div>';
+    }
+
+    // ── Hapi 1: Geocode ─────────────────────────────────────────────────
+    var hotelLat = null, hotelLng = null;
+
+    // Provo server proxy (LocationIQ)
+    try {
+        var geoResp = await fetch('/api/geocode?address=' + encodeURIComponent(address));
+        if (geoResp.ok) {
+            var geoData = await geoResp.json();
+            if (geoData && geoData.lat && geoData.lng) {
+                hotelLat = parseFloat(geoData.lat);
+                hotelLng = parseFloat(geoData.lng);
+            }
+        }
+    } catch(e) { /* vazhdo me fallback */ }
+
+    // Fallback: Nominatim
+    if (hotelLat === null) {
+        try {
+            var queries = [address, address + ', Albania'];
+            for (var qi = 0; qi < queries.length && hotelLat === null; qi++) {
+                var nr = await fetch(
+                    'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=al&q=' +
+                    encodeURIComponent(queries[qi]),
+                    { headers: { 'Accept-Language': 'sq', 'User-Agent': 'Rental13/1.0' } }
+                );
+                var nd = await nr.json();
+                if (nd && nd.length) {
+                    hotelLat = parseFloat(nd[0].lat);
+                    hotelLng = parseFloat(nd[0].lon);
+                }
+            }
+        } catch(e) { /* vazhdo */ }
+    }
+
+    if (hotelLat === null || hotelLng === null) {
+        showDistResult('error', 'Adresa nuk u gjet. Vendos tarifën manualisht.');
+        return;
+    }
+
+    // ── Hapi 2: Distanca rrugore me OSRM ────────────────────────────────
+    try {
+        var osrmUrl = 'https://router.project-osrm.org/route/v1/driving/' +
+                      OFFICE_LNG + ',' + OFFICE_LAT + ';' +
+                      hotelLng   + ',' + hotelLat +
+                      '?overview=false';
+
+        var controller = new AbortController();
+        var osrmTimer  = setTimeout(function(){ controller.abort(); }, 6000);
+
+        var routeResp = await fetch(osrmUrl, { signal: controller.signal });
+        clearTimeout(osrmTimer);
+        var routeData = await routeResp.json();
+
+        if (routeData && routeData.routes && routeData.routes.length > 0) {
+            var rawDist = routeData.routes[0].legs[0].distance;
+            if (rawDist !== undefined && rawDist !== null) {
+                var distKm = Math.round(rawDist / 1000);
+                showFinal(distKm, false);
+                return;
+            }
+        }
+    } catch(e) { /* vazhdo me fallback ajror */ }
+
+    // Fallback ajror × 1.3
+    var airKm = haversineKm(OFFICE_LAT, OFFICE_LNG, hotelLat, hotelLng);
+    var distKm = Math.round(airKm * 1.3);
+    showFinal(distKm, true);
+}
+
+function closeHotelModal(e) {
+    if (e && e.target !== document.getElementById('hotelOverlay')) return;
+    _closeOverlay();
+}
+function closeHotelModalBtn() { _closeOverlay(); }
+function _closeOverlay() {
+    document.getElementById('hotelOverlay').classList.remove('active');
+    document.removeEventListener('keydown', hotelEscHandler);
+    _hotelSide = null;
+}
+function hotelEscHandler(e) { if (e.key === 'Escape') _closeOverlay(); }
+
+// Ruan kartën e fundit të zgjedhur para hotelit
+var _prevLocation = { pickup: null, dropoff: null };
+
+function clearHotelLocation(side) {
+    var card     = document.getElementById('loc-' + side + '-hotel');
+    var badge    = document.getElementById(side + '-hotel-badge');
+    var feeLbl   = document.getElementById(side + '-hotel-fee');
+    var clearBtn = document.getElementById(side + '-hotel-clear');
+
+    // Hiq hotel-confirmed
+    if (card) card.classList.remove('hotel-confirmed', 'selected');
+
+    // Pastro badge dhe fee label
+    if (badge)   badge.textContent = '';
+    if (feeLbl) { feeLbl.textContent = '100 LEK/km'; feeLbl.className = 'loc-fee'; }
+    if (clearBtn) clearBtn.style.display = 'none';
+
+    // Pastro hotelLocations data (por MOS fshi input-et e userit)
+    if (typeof hotelLocations !== 'undefined') hotelLocations[side] = null;
+
+    // Hiq selected nga të gjitha
+    document.querySelectorAll('#' + side + '-grid .loc-card').forEach(function(c){ c.classList.remove('selected'); });
+
+    // Kthehu te karta e mëparshme (nëse ekziston), ose te e para
+    var prevSlug = _prevLocation[side];
+    var targetCard = prevSlug
+        ? document.getElementById('loc-' + side + '-' + prevSlug)
+        : document.querySelector('#' + side + '-grid .loc-card');
+
+    if (!targetCard) targetCard = document.querySelector('#' + side + '-grid .loc-card');
+
+    if (targetCard) {
+        var slugEl  = targetCard.querySelector('[data-loc-slug]');
+        var slugVal = slugEl ? slugEl.getAttribute('data-loc-slug') : 'office';
+        var name    = slugEl ? slugEl.textContent.trim() : 'Zyra Rental 13';
+
+        targetCard.classList.add('selected');
+        document.getElementById(side + '_location_val').value          = name;
+        document.getElementById(side + '_delivery_service_val').value  = slugVal;
+
+        // Lexo fee-në nga karta (data-fee ose 0 për falas)
+        var feeEl = targetCard.querySelector('.loc-fee:not(.free)');
+        var rawFee = 0;
+        if (feeEl && feeEl.textContent) {
+            var match = feeEl.textContent.replace(/[^0-9]/g, '');
+            rawFee = parseInt(match) || 0;
+        }
+        if (side === 'pickup')  pickupFeeLek  = rawFee;
+        else                    dropoffFeeLek = rawFee;
+    } else {
+        if (side === 'pickup')  pickupFeeLek  = 0;
+        else                    dropoffFeeLek = 0;
+    }
+
+    deliveryFekLek = pickupFeeLek + dropoffFeeLek;
+    document.getElementById('location_fee_lek').value        = deliveryFekLek;
+    document.getElementById('pickup_fee_lek_val').value      = pickupFeeLek;
+    document.getElementById('dropoff_fee_lek_val').value     = dropoffFeeLek;
+
+    updateSummary();
+}
+
+function confirmHotelLocation() {
+    var name    = document.getElementById('hotelNameInput').value.trim();
+    var address = document.getElementById('hotelAddressInput').value.trim();
+    var notes   = document.getElementById('hotelNotesInput').value.trim();
+
+    if (!address) {
+        document.getElementById('hotelAddressInput').focus();
+        document.getElementById('hotelAddressInput').style.borderColor = '#e74c3c';
+        document.getElementById('hotelAddressInput').style.boxShadow   = '0 0 0 3px rgba(231,76,60,0.12)';
+        setTimeout(function() {
+            document.getElementById('hotelAddressInput').style.borderColor = '';
+            document.getElementById('hotelAddressInput').style.boxShadow   = '';
+        }, 1800);
+        return;
+    }
+
+    // Përdor tarifën e llogaritur nga distanca; nëse nuk u llogarit ende, 0
+    var fee = (_calculatedFee !== null) ? _calculatedFee : 0;
+
+    var side = _hotelSide;
+
+    var fullLocation = 'Hotel' + (name    ? ': ' + name    : '') +
+                                 (address ? ', ' + address  : '') +
+                                 (notes   ? ' (' + notes + ')' : '');
+    var shortLabel = name || address;
+
+    // Ruaj
+    hotelLocations[side] = Object.assign(hotelLocations[side] || {}, {
+        name: name, address: address, notes: notes, full: fullLocation, fee: fee
+    });
+
+    // Apliko
+    selectLocation(side, fullLocation, 'hotel', fee);
+
+    // Badge
+    var badge   = document.getElementById(side + '-hotel-badge');
+    var card    = document.getElementById('loc-' + side + '-hotel');
+    var feeLbl  = document.getElementById(side + '-hotel-fee');
+    if (badge)  { badge.textContent = shortLabel; }
+    if (feeLbl) {
+        if (fee > 0) {
+            feeLbl.textContent  = '+' + fee.toLocaleString() + ' LEK';
+            feeLbl.className    = 'loc-fee';
+        } else {
+            feeLbl.textContent  = 'Falas';
+            feeLbl.className    = 'loc-fee free';
+        }
+    }
+    if (card)   { card.classList.add('hotel-confirmed'); }
+    // Shfaq butonin ✕
+    var clearBtn = document.getElementById(side + '-hotel-clear');
+    if (clearBtn) clearBtn.style.display = 'flex';
+
+    _closeOverlay();
+}
+
+// Pre-fill nga index.html — çmimet vijnë nga DB (locations)
+var DB_LOCATIONS = {{ locations | tojson }};
+
+window.addEventListener('load', function() {
+    // Kontrollo moshën në load
+    var ageField = document.getElementById('field_driver_age');
+    if (ageField) checkDriverAge(ageField.value);
+
+    function feeFromDB(slug, side) {
+        var loc = DB_LOCATIONS[slug];
+        return loc ? parseFloat(loc[side + '_fee'] || 0) : 0;
+    }
+    function nameFromDB(slug) {
+        var loc = DB_LOCATIONS[slug];
+        return loc ? loc.name : slug;
+    }
+
+    {% if pre_pickup_location %}
+    var pSlug = '{{ pre_pickup_location }}';
+    var pName = nameFromDB(pSlug);
+    var pFee  = feeFromDB(pSlug, 'pickup');
+    selectLocation('pickup', pName, pSlug, pFee);
+    {% endif %}
+
+    {% if pre_dropoff_location %}
+    var dSlug = '{{ pre_dropoff_location }}';
+    var dName = nameFromDB(dSlug);
+    var dFee  = feeFromDB(dSlug, 'dropoff');
+    selectLocation('dropoff', dName, dSlug, dFee);
+    {% endif %}
+
+    {% if pre_start_date and pre_end_date %}
+    var sd = new Date('{{ pre_start_date }}');
+    var ed = new Date('{{ pre_end_date }}');
+    updateSeasonalPrice('{{ pre_start_date }}', '{{ pre_end_date }}');
+    if (!isNaN(sd) && !isNaN(ed)) {
+        var baseDays = Math.round((ed - sd) / 86400000);
+        selectedDays = calcDaysWithTime(baseDays);
+        updateCarwashLabel();
+        updateSummary();
+    }
+    {% endif %}
+});
+</script>
+
+<script>
+/* ── Përkthim dinamik i shërbimeve ────────────────────────────────
+   Çdo svc-card ka data-svc-key (p.sh. "basic", "full_casco").
+   Kur ndryshon gjuha, JS lexon çelësin dhe zëvendëson emrin
+   dhe përshkrimin nga Translations.js (window.i18n.t).
+──────────────────────────────────────────────────────────────── */
+(function () {
+
+  var NAME_MAP = [
+    { match: ['basic'],                                    key: 'basic'    },
+    { match: ['middle'],                                   key: 'middle'   },
+    { match: ['full casco'],                               key: 'fullcasco'},
+    { match: ['cdw'],                                      key: 'cdw'      },
+    { match: ['super cdw'],                                key: 'supercdw' },
+    { match: ['tp'],                                       key: 'tp'       },
+    { match: ['full protection', 'mbrojtje e plot'],       key: 'fullpkg'  },
+    { match: ['km pa limit', 'unlimited km'],              key: 'kmlimit'  },
+    { match: ['karrige', 'child seat'],                    key: 'childseat'},
+    { match: ['shofer i dyt', 'second driver'],            key: 'driver2'  },
+  ];
+
+  function normName(raw) {
+    return (raw || '').toLowerCase().replace(/[-\u2013\u2014_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function findKey(name) {
+    var n = normName(name);
+    for (var i = 0; i < NAME_MAP.length; i++) {
+      for (var j = 0; j < NAME_MAP[i].match.length; j++) {
+        if (n.indexOf(NAME_MAP[i].match[j]) !== -1) return NAME_MAP[i].key;
+      }
+    }
+    return null;
+  }
+
+  function translateServices(lang) {
+    if (!window.i18n) return;
+    var t = window.i18n.t;
+    var cards = document.querySelectorAll('.svc-card[data-svc-name]');
+    for (var i = 0; i < cards.length; i++) {
+      var card    = cards[i];
+      var svcName = card.getAttribute('data-svc-name') || '';
+      var suffix  = findKey(svcName);
+      if (!suffix) continue;
+
+      var nameEl = card.querySelector('.svc-translatable-name');
+      var descEl = card.querySelector('.svc-translatable-desc');
+
+      if (nameEl) {
+        var tName = t('svc.name.' + suffix, lang);
+        var nodes = Array.prototype.slice.call(nameEl.childNodes);
+        var set = false;
+        for (var k = 0; k < nodes.length; k++) {
+          if (nodes[k].nodeType === 3) { /* text node */
+            nodes[k].textContent = tName + ' ';
+            set = true;
+          }
+        }
+        if (!set && nameEl.firstChild) {
+          nameEl.firstChild.textContent = tName;
+        }
+      }
+
+      if (descEl) {
+        var tDesc = t('svc.desc.' + suffix, lang);
+        if (tDesc && tDesc.indexOf('svc.desc.') === -1) {
+          descEl.textContent = tDesc;
+        }
+      }
+    }
+  }
+
+
+  /* ── Përkthim i emrave të lokacioneve ── */
+  function translateLocations(lang) {
+    if (!window.i18n) return;
+    var t = window.i18n.t;
+    var nameEls = document.querySelectorAll('.loc-name[data-loc-slug]');
+    for (var i = 0; i < nameEls.length; i++) {
+      var slug = nameEls[i].getAttribute('data-loc-slug');
+      var key  = 'loc.name.' + slug;
+      var translated = t(key, lang);
+      if (translated && translated !== key) {
+        nameEls[i].textContent = translated;
+      }
+    }
+    /* Also update selectLocation onclick to use translated name */
+  }
+  var _orig = window.setLang;
+  window.setLang = function (lang) {
+    if (_orig) _orig(lang);
+    translateServices(lang);
+    translateLocations(lang);
+  };
+
+  function init() {
+    var lang = window.i18n ? window.i18n.lang() : (localStorage.getItem('lang') || 'sq');
+    translateServices(lang);
+    translateLocations(lang);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  setTimeout(init, 300);
+})();
+</script>
+{% endblock %}

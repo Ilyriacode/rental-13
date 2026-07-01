@@ -1,0 +1,302 @@
+{% extends "admin_layout.html" %}
+{% block title %}Shto Shërbim{% endblock %}
+{% block page_title %}Shto Shërbim / Opsion{% endblock %}
+
+{% block head %}
+<style>
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px;
+    max-width: 620px;
+  }
+
+  .form-section-title {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: .12em;
+    text-transform: uppercase; color: #444;
+    margin-bottom: 18px; margin-top: 28px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .form-section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .form-section-title:first-of-type { margin-top: 0; }
+
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; }
+  .field label {
+    font-size: 0.75rem; font-weight: 700; color: #555;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .field input, .field select, .field textarea {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 11px 14px;
+    color: #e0e0e0; font-size: 0.9rem;
+    font-family: inherit; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26,115,232,.15);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: var(--surface); }
+
+  /* ── TYPE SELECTOR ── */
+  .type-selector {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 22px;
+  }
+  .type-option { position: relative; }
+  .type-option input[type="radio"] { display: none; }
+  .type-option label {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 18px 14px; border: 1.5px solid var(--border); border-radius: 12px;
+    cursor: pointer; transition: all .2s; text-align: center;
+    background: var(--bg);
+  }
+  .type-option label:hover { border-color: #333; }
+  .type-option input:checked + label {
+    border-color: #1a73e8;
+    background: rgba(26,115,232,.08);
+  }
+  .type-option .type-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+  }
+  .type-option .type-label {
+    font-size: 0.82rem; font-weight: 700; color: #ccc;
+  }
+  .type-option .type-sub {
+    font-size: 0.7rem; color: #444; line-height: 1.4; font-weight: 400;
+  }
+  .type-option input:checked + label .type-label { color: #63b3ed; }
+
+  /* ── FIELDS TOGGLE ── */
+  #insurance-fields, #extra-fields { transition: opacity .2s; }
+  #insurance-fields.hidden, #extra-fields.hidden {
+    display: none;
+  }
+
+  /* ── TOGGLE SWITCH ── */
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid var(--bg);
+    margin-bottom: 0;
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info .toggle-title { font-size: 0.85rem; font-weight: 600; color: #ccc; }
+  .toggle-info .toggle-sub   { font-size: 0.75rem; color: #444; margin-top: 2px; }
+  .switch {
+    position: relative; width: 42px; height: 24px; flex-shrink: 0;
+  }
+  .switch input { display: none; }
+  .slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 24px;
+    cursor: pointer; transition: background .2s;
+  }
+  .slider::before {
+    content: ''; position: absolute;
+    width: 18px; height: 18px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: transform .2s, background .2s;
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(18px); background: #1a73e8; }
+
+  /* ── HELPER TEXT ── */
+  .hint { font-size: 0.72rem; color: #444; margin-top: 4px; }
+
+  /* ── ACTIONS ── */
+  .form-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--bg);
+  }
+  .btn-cancel {
+    padding: 11px 22px; border-radius: 9px;
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--muted); font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    display: flex; align-items: center;
+    transition: background .2s;
+  }
+  .btn-cancel:hover { background: var(--border); color: #aaa; }
+  .btn-save {
+    padding: 11px 28px; border-radius: 9px;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    border: none; color: #fff;
+    font-size: 0.85rem; font-weight: 800; letter-spacing: .04em;
+    cursor: pointer; transition: all .2s;
+    box-shadow: 0 4px 14px rgba(26,115,232,.3);
+  }
+  .btn-save:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,115,232,.4); }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 500px) { .field-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <form method="POST" action="{{ url_for('add_service') }}">
+
+    <!-- ── LLOJI ── -->
+    <div class="form-section-title">Lloji i Shërbimit</div>
+    <div class="type-selector">
+
+      <div class="type-option">
+        <input type="radio" name="service_type" id="type-insurance" value="insurance" checked>
+        <label for="type-insurance">
+          <div class="type-icon" style="background:rgba(255,193,7,.1);">🛡️</div>
+          <div class="type-label">Sigurimi</div>
+          <div class="type-sub">Paketa sigurimesh me franshizë dhe çmim ditor</div>
+        </label>
+      </div>
+
+      <div class="type-option">
+        <input type="radio" name="service_type" id="type-extra" value="extra">
+        <label for="type-extra">
+          <div class="type-icon" style="background:rgba(99,179,237,.1);">⚙️</div>
+          <div class="type-label">Opsion Shtesë</div>
+          <div class="type-sub">Km pa limit, sixhol fëmijësh, shofer i dytë etj.</div>
+        </label>
+      </div>
+
+    </div>
+
+    <!-- ── INFO BAZË ── -->
+    <div class="form-section-title">Informacioni Bazë</div>
+
+    <div class="field">
+      <label>Emri *</label>
+      <input type="text" name="name" placeholder="p.sh. Sigurimi Premium" required>
+    </div>
+
+    <div class="field">
+      <label>Përshkrimi</label>
+      <textarea name="description" placeholder="Përshkruaj shkurtimisht shërbimin..."></textarea>
+    </div>
+
+    <!-- ── FUSHAT E SIGURIMIT ── -->
+    <div id="insurance-fields">
+      <div class="form-section-title">Çmimi & Kushtet</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Çmimi / ditë (LEK) *</label>
+          <input type="number" name="price" step="0.01" min="0" placeholder="0.00">
+          <span class="hint">Vendos 0 nëse është falas</span>
+        </div>
+        <div class="field">
+          <label>Franshizë (Excess)</label>
+          <input type="text" name="excess" placeholder="p.sh. 500 €">
+          <span class="hint">Shuma maksimale e dëmit në ngarkim të klientit</span>
+        </div>
+      </div>
+
+      <div class="form-section-title">Opsionet</div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Rekomanduar (Top)</div>
+          <div class="toggle-sub">Shfaqet me badge ⭐ dhe i pari në listë</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" name="recommended" value="1">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ── FUSHAT E EXTRAS ── -->
+    <div id="extra-fields" class="hidden">
+      <div class="form-section-title">Çmimi & Tarifa</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Çmimi (LEK)</label>
+          <input type="number" name="price_extra" step="0.01" min="0" placeholder="0.00">
+          <span class="hint">Vendos 0 nëse është falas</span>
+        </div>
+        <div class="field">
+          <label>Lloji i tarifës</label>
+          <select name="excess_extra">
+            <option value="/ ditë">/ ditë</option>
+            <option value="Tarifë fikse">Tarifë fikse</option>
+            <option value="Falas">Falas</option>
+            <option value="—">—</option>
+          </select>
+          <span class="hint">Si aplikohet çmimi</span>
+        </div>
+      </div>
+
+      <div class="form-section-title">🔗 Lidhja me Reservation</div>
+      <div class="field">
+        <label>Slug *</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px;">
+          <div class="slug-opt" onclick="pickSlug('km_unlimited',this)" style="border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--bg);">
+            <div style="font-size:0.8rem;font-weight:800;">🛣 Km Pa Limit</div>
+            <div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">km_unlimited</div>
+          </div>
+          <div class="slug-opt" onclick="pickSlug('childseat',this)" style="border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--bg);">
+            <div style="font-size:0.8rem;font-weight:800;">🧒 Karrige Fëmijësh</div>
+            <div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">childseat</div>
+          </div>
+          <div class="slug-opt" onclick="pickSlug('driver2',this)" style="border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--bg);">
+            <div style="font-size:0.8rem;font-weight:800;">👤 Shofer i Dytë</div>
+            <div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">driver2</div>
+          </div>
+          <div class="slug-opt" onclick="pickSlug('carwash',this)" style="border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--bg);">
+            <div style="font-size:0.8rem;font-weight:800;">💧 Larje Makine</div>
+            <div style="font-size:0.68km;color:var(--muted);font-family:monospace;">carwash</div>
+          </div>
+          <div class="slug-opt" onclick="pickSlug('crossborder',this)" style="border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--bg);">
+            <div style="font-size:0.8rem;font-weight:800;">🌍 Kalim Kufiri</div>
+            <div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">crossborder</div>
+          </div>
+        </div>
+        <input type="text" name="slug" id="slug_input" placeholder="ose shkruaj slug të ri (p.sh. gps)" pattern="[a-z0-9_]+" oninput="syncSlugOpts(this.value)">
+        <span class="hint">Slug-u lidh opsionin me faqen e rezervimit. Zgjidhni ose shkruani.</span>
+      </div>
+    </div>
+
+    <!-- ── ACTIONS ── -->
+    <div class="form-actions">
+      <a href="{{ url_for('admin_services') }}" class="btn-cancel">Anulo</a>
+      <button type="submit" class="btn-save">Shto Shërbimin →</button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+var radioIns   = document.getElementById('type-insurance');
+var radioExtra = document.getElementById('type-extra');
+var insFields  = document.getElementById('insurance-fields');
+var extFields  = document.getElementById('extra-fields');
+
+function toggleFields() {
+  if (radioExtra.checked) {
+    insFields.classList.add('hidden');
+    extFields.classList.remove('hidden');
+  } else {
+    insFields.classList.remove('hidden');
+    extFields.classList.add('hidden');
+  }
+}
+
+radioIns.addEventListener('change', toggleFields);
+radioExtra.addEventListener('change', toggleFields);
+
+function pickSlug(slug, el) {
+  document.querySelectorAll('.slug-opt').forEach(function(o){
+    o.style.borderColor = 'var(--border)';
+    o.style.background  = 'var(--bg)';
+  });
+  el.style.borderColor = '#1a73e8';
+  el.style.background  = 'rgba(26,115,232,.08)';
+  document.getElementById('slug_input').value = slug;
+}
+function syncSlugOpts(val) {
+  document.querySelectorAll('.slug-opt').forEach(function(o){
+    o.style.borderColor = 'var(--border)';
+    o.style.background  = 'var(--bg)';
+  });
+}
+</script>
+{% endblock %}

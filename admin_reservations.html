@@ -1,0 +1,460 @@
+{% extends "admin_layout.html" %}
+{% block title %}Rezervimet{% endblock %}
+{% block page_title %}Rezervimet{% endblock %}
+
+{% block head %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+  * { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+  .stats-bar { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:32px; }
+  .stat-card {
+    background:#fff; border:1px solid #e8eaed; border-radius:10px;
+    padding:16px 24px; min-width:110px; position:relative; overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; border-radius:0 0 10px 10px; }
+  .sc-default::after { background:#e0e0e0; }
+  .sc-green::after   { background:linear-gradient(90deg,#16a34a,#4ade80); }
+  .sc-amber::after   { background:linear-gradient(90deg,#d97706,#fbbf24); }
+  .sc-blue::after    { background:linear-gradient(90deg,#1a73e8,#60a5fa); }
+  .sc-purple::after  { background:linear-gradient(90deg,#7c3aed,#a78bfa); }
+  .stat-lbl { font-size:0.6rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#bbb; margin-bottom:8px; }
+  .stat-val { font-size:2.2rem; font-weight:800; color:#111; line-height:1; }
+  .sc-green  .stat-val { color:#16a34a; }
+  .sc-amber  .stat-val { color:#d97706; }
+  .sc-blue   .stat-val { color:#1a73e8; }
+  .sc-purple .stat-val { color:#7c3aed; font-size:1.5rem; }
+
+  .tbl-wrap { border-radius:14px; border:1px solid #e8eaed; overflow-x:auto; overflow-y:visible; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .tbl-wrap::-webkit-scrollbar { height:6px; }
+  .tbl-wrap::-webkit-scrollbar-track { background:#f4f4f4; border-radius:0 0 14px 14px; }
+  .tbl-wrap::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:10px; }
+  .tbl-wrap::-webkit-scrollbar-thumb:hover { background:#9ca3af; }
+  .res-tbl { width:100%; border-collapse:collapse; min-width:900px; table-layout:auto; }
+  .res-tbl thead tr { background:#fafafa; border-bottom:1px solid #e8eaed; }
+  .res-tbl th { padding:13px 18px; text-align:left; font-size:0.6rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#bbb; white-space:nowrap; }
+  .res-tbl td { padding:16px 18px; border-bottom:1px solid #f4f4f4; vertical-align:top; color:#111; }
+  .res-tbl tbody tr:nth-child(even) { background:#fafbff; }
+  .res-tbl tbody tr:hover { background:#eef4ff; }
+  .res-tbl tbody tr:last-child td { border-bottom:none; }
+
+  .c-id    { font-size:12px; color:#ccc; font-weight:600; white-space:nowrap; }
+  .c-name  { font-size:15px; font-weight:700; color:#111; }
+  .c-sub   { font-size:11.5px; color:#999; margin-top:4px; line-height:1.6; }
+  .c-car   { font-size:14px; color:#333; font-weight:600; }
+  .c-date  { font-size:14px; color:#1a73e8; white-space:nowrap; font-weight:700; }
+  .c-loc   { font-size:11.5px; color:#999; line-height:1.8; }
+
+  .bdg { display:inline-flex; align-items:center; padding:3px 9px; border-radius:4px; font-size:11px; font-weight:700; letter-spacing:.03em; white-space:nowrap; margin:2px 2px 2px 0; }
+  .s-paid      { background:#f0fdf4; border:1px solid #bbf7d0; color:#16a34a; }
+  .s-pending   { background:#fffbeb; border:1px solid #fde68a; color:#d97706; }
+  .s-cash      { background:#eff6ff; border:1px solid #bfdbfe; color:#1a73e8; }
+  .s-cancelled { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; }
+  .svc-bdg     { background:#faf5ff; border:1px solid #e9d5ff; color:#7c3aed; }
+  .ext-bdg     { background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; }
+
+  .pay-cell { display:flex; flex-direction:column; gap:4px; }
+  .pay-type { font-size:13px; font-weight:700; }
+  .pay-type.deposit { color:#1a73e8; }
+  .pay-type.full    { color:#16a34a; }
+  .pay-type.cash    { color:#d97706; }
+  .pay-row  { font-size:12px; color:#888; display:flex; justify-content:space-between; gap:8px; min-width:110px; }
+  .pay-row .val { font-weight:700; }
+  .pay-row .val.green  { color:#16a34a; }
+  .pay-row .val.amber  { color:#d97706; }
+  .pay-row .val.total  { color:#1a1a2e; }
+  .pay-divider { border:none; border-top:1px solid #f0f0f0; margin:2px 0; }
+
+  .ext-list { display:flex; flex-wrap:wrap; gap:3px; }
+
+  .act-cell { display:flex; align-items:center; gap:6px; }
+  .btn-view { display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:5px; background:#f0f6ff; border:1px solid #c7d9f7; color:#1a73e8; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-decoration:none; transition:all .15s; white-space:nowrap; }
+  .btn-view:hover { background:#dbeafe; border-color:#93c5fd; color:#1d4ed8; }
+  .btn-del { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:5px; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; cursor:pointer; font-size:12px; transition:all .15s; flex-shrink:0; }
+  .btn-del:hover { background:#fee2e2; border-color:#f87171; }
+  .btn-del form { margin:0; display:contents; }
+  .btn-del button { all:unset; width:100%; height:100%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
+
+  .empty { text-align:center; padding:80px 20px; color:#ccc; }
+
+  .refresh-bar {
+    display:flex; align-items:center; justify-content:flex-end; gap:10px;
+    margin-bottom:16px; font-size:11px; color:#999; font-weight:600;
+  }
+  .refresh-bar .dot {
+    width:7px; height:7px; border-radius:50%; background:#4ade80;
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; }
+    50% { opacity:.3; }
+  }
+  .refresh-bar select {
+    padding:3px 8px; border:1px solid #e8eaed; border-radius:5px;
+    font-family:inherit; font-size:11px; font-weight:600; color:#555;
+    background:#fafafa; cursor:pointer;
+  }
+  .refresh-flash { animation: flash-update 0.6s ease-out; }
+  @keyframes flash-update {
+    0% { opacity:0.4; }
+    100% { opacity:1; }
+  }
+
+  /* ── Search bar ── */
+  .search-bar {
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:16px; flex-wrap:wrap;
+  }
+  .search-input-wrap {
+    position:relative; flex:1; min-width:200px; max-width:380px;
+  }
+  .search-input-wrap svg {
+    position:absolute; left:11px; top:50%; transform:translateY(-50%);
+    color:#bbb; pointer-events:none;
+  }
+  .search-input {
+    width:100%; padding:9px 12px 9px 34px;
+    border:1px solid #e8eaed; border-radius:8px;
+    font-family:inherit; font-size:12px; color:#111;
+    background:#fff; outline:none; transition:border-color .15s;
+  }
+  .search-input:focus { border-color:#1a73e8; }
+  .search-input::placeholder { color:#bbb; }
+  .filter-select {
+    padding:9px 12px; border:1px solid #e8eaed; border-radius:8px;
+    font-family:inherit; font-size:12px; color:#555;
+    background:#fff; cursor:pointer; outline:none;
+  }
+  .filter-select:focus { border-color:#1a73e8; }
+  .search-clear {
+    padding:9px 14px; border:1px solid #e8eaed; border-radius:8px;
+    font-family:inherit; font-size:11px; font-weight:700; color:#888;
+    background:#fafafa; cursor:pointer; transition:all .15s;
+    display:none;
+  }
+  .search-clear:hover { background:#fee2e2; border-color:#fca5a5; color:#dc2626; }
+  .search-count { font-size:11px; color:#999; font-weight:600; }
+
+  /* ── Dual scrollbar (top + bottom) ── */
+  .scroll-top-bar {
+    overflow-x:auto; overflow-y:hidden;
+    border-radius:8px 8px 0 0;
+    border:1px solid #e8eaed; border-bottom:none;
+    background:#f9fafb;
+  }
+  .scroll-top-bar::-webkit-scrollbar { height:6px; }
+  .scroll-top-bar::-webkit-scrollbar-track { background:#f4f4f4; }
+  .scroll-top-bar::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:10px; }
+  .scroll-top-inner { height:8px; }
+  .tbl-wrap { border-radius:0 0 14px 14px !important; border-top:none !important; }
+  .no-results {
+    text-align:center; padding:50px 20px; color:#ccc; font-size:13px;
+    display:none;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="refresh-bar">
+  <span class="dot"></span>
+  <span id="refresh-status">Auto-refresh: aktiv</span>
+  <select id="refresh-interval" title="Intervali i refresh">
+    <option value="10">10s</option>
+    <option value="30" selected>30s</option>
+    <option value="60">60s</option>
+    <option value="0">Off</option>
+  </select>
+  <span id="refresh-countdown" style="min-width:30px;text-align:right;"></span>
+</div>
+
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-card sc-default"><div class="stat-lbl">// Gjithsej</div><div class="stat-val">{{ reservations|length }}</div></div>
+  <div class="stat-card sc-green"><div class="stat-lbl">// Paguar</div><div class="stat-val">{{ reservations|selectattr('status','equalto','paid')|list|length }}</div></div>
+  <div class="stat-card sc-blue"><div class="stat-lbl">// Cash</div><div class="stat-val">{{ reservations|selectattr('status','equalto','cash')|list|length }}</div></div>
+  {% set rev = namespace(v=0) %}
+  {% for r in reservations %}{% if r.total_price and r.status in ('paid','cash') %}{% set rev.v = rev.v + r.total_price|float %}{% endif %}{% endfor %}
+  <div class="stat-card sc-purple"><div class="stat-lbl">// Të Ardhura</div><div class="stat-val">{{ (rev.v )|round(0)|int }} LEK</div></div>
+</div>
+
+{% if reservations %}
+<!-- Search & Filter -->
+<div class="search-bar" id="search-bar">
+  <div class="search-input-wrap">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input class="search-input" id="search-input" type="text" placeholder="Kërko emër, email, telefon, makinë...">
+  </div>
+  <select class="filter-select" id="filter-status">
+    <option value="">Të gjitha statuset</option>
+    <option value="paid">✓ Paguar</option>
+    <option value="cash">💵 Cash</option>
+    <option value="confirmed">✅ Konfirmuar</option>
+    <option value="cancelled">✗ Anuluar</option>
+  </select>
+  <select class="filter-select" id="filter-pay">
+    <option value="">Të gjitha pagesat</option>
+    <option value="deposit">Depozitë 15%</option>
+    <option value="full">E Plotë</option>
+    <option value="cash">Cash</option>
+  </select>
+  <button class="search-clear" id="search-clear" onclick="clearSearch()">✕ Pastro</button>
+  <span class="search-count" id="search-count"></span>
+</div>
+
+<!-- Dual scroll top bar -->
+<div class="scroll-top-bar" id="scroll-top-bar">
+  <div class="scroll-top-inner" id="scroll-top-inner"></div>
+</div>
+
+<div class="tbl-wrap" id="tbl-wrap">
+<table class="res-tbl">
+  <thead><tr>
+    <th>#</th><th>Klienti</th><th>Makina</th><th>Periudha</th>
+    <th>Vendndodhja</th><th>Shërbime</th><th>Opsione</th>
+    <th>Pagesa</th><th>Statusi</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for r in reservations %}
+  {% set ep = r.extras_parsed or {} %}
+  {% set pt = r.payment_type or '' %}
+  {% set tot = r.total_price|float if r.total_price else 0 %}
+  {% set paid = (tot * 0.15)|round(2) if pt == 'deposit' else (tot if pt in ('full','cash') else 0) %}
+  {% set remaining = (tot - paid)|round(2) if pt == 'deposit' else 0 %}
+  <tr>
+    <td><span class="c-id">#{{ r.id }}</span></td>
+    <td>
+      <div class="c-name">{{ r.first_name }} {{ r.last_name }}</div>
+      {% if r.email          %}<div class="c-sub">✉ {{ r.email }}</div>{% endif %}
+      {% if r.phone          %}<div class="c-sub">☎ {{ r.phone }}</div>{% endif %}
+      {% if r.driver_age     %}<div class="c-sub">👤 {{ r.driver_age }} vjeç</div>{% endif %}
+      {% if r.license_number %}<div class="c-sub">🪪 {{ r.license_number }}</div>{% endif %}
+    </td>
+    <td class="c-car">{{ r.brand }} {{ r.model }}{% if r.plate %}<br><span style="font-family:monospace;font-size:11px;font-weight:700;background:#eff6ff;color:#1a73e8;padding:1px 7px;border-radius:4px;border:1px solid #bfdbfe;letter-spacing:.06em;">{{ r.plate }}</span>{% endif %}{% if r.is_seasonal %}<br><span style="display:inline-block;margin-top:4px;background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;">☀️ Çmim Sezonal</span>{% endif %}</td>
+    <td>
+      <div class="c-date">{{ r.start_date }} → {{ r.end_date }}</div>
+      {% if r.pickup_time or r.dropoff_time %}
+      <div class="c-sub" style="margin-top:5px;">🕐 {% if r.pickup_time %}{{ r.pickup_time }}{% endif %}{% if r.dropoff_time %} → {{ r.dropoff_time }}{% endif %}</div>
+      {% endif %}
+    </td>
+    <td>
+      <div class="c-loc">↑ {{ r.pickup_location | replace('office','🏢 Zyra Rental 13') | replace('hotel','🏨 Hotel') | replace('airport','✈️ Aeroport') or '—' }}</div>
+      <div class="c-loc">↓ {{ r.dropoff_location | replace('office','🏢 Zyra Rental 13') | replace('hotel','🏨 Hotel') | replace('airport','✈️ Aeroport') or '—' }}</div>
+    </td>
+    <td>
+      {% if r.services_parsed %}
+        {% for s in r.services_parsed %}<span class="bdg svc-bdg">{{ s.get('name','?') }}</span>{% endfor %}
+      {% else %}<span style="color:#e0e0e0;">—</span>{% endif %}
+    </td>
+    <td>
+      <div class="ext-list">
+        {% if ep.get('km_option')=='unlimited' %}<span class="bdg ext-bdg">∞ km</span>{% endif %}
+        {% if ep.get('driver2')    %}<span class="bdg ext-bdg">👤 2 shofer</span>{% endif %}
+        {% if ep.get('childseat')  %}<span class="bdg ext-bdg">🧒 karrige</span>{% endif %}
+        {% if ep.get('carwash')    %}<span class="bdg ext-bdg">🚿 larje</span>{% endif %}
+        {% if ep.get('crossborder')%}<span class="bdg ext-bdg">🌍 kufi</span>{% endif %}
+        {% if not (ep.get('km_option')=='unlimited' or ep.get('driver2') or ep.get('childseat') or ep.get('carwash') or ep.get('crossborder')) %}
+          <span style="color:#e0e0e0;font-size:12px;">—</span>
+        {% endif %}
+      </div>
+    </td>
+    <td>
+      <div class="pay-cell">
+        {% if pt == 'deposit' %}
+          <div class="pay-type deposit">💳 Depozitë 15%</div>
+          <hr class="pay-divider">
+          <div class="pay-row"><span>Paguar:</span><span class="val green">{{ (paid )|round(0)|int }} LEK</span></div>
+          <div class="pay-row"><span>Mbetur:</span><span class="val amber">{{ (remaining )|round(0)|int }} LEK</span></div>
+          <div class="pay-row"><span>Total:</span><span class="val total">{{ (tot )|round(0)|int }} LEK</span></div>
+        {% elif pt == 'full' %}
+          <div class="pay-type full">✅ E Plotë</div>
+          <hr class="pay-divider">
+          <div class="pay-row"><span>Paguar:</span><span class="val green">{{ (tot )|round(0)|int }} LEK</span></div>
+        {% elif pt == 'cash' %}
+          <div class="pay-type cash">💵 Cash</div>
+          <hr class="pay-divider">
+          <div class="pay-row"><span>Total:</span><span class="val total">{{ (tot )|round(0)|int }} LEK</span></div>
+        {% else %}
+          <span style="color:#e0e0e0;font-size:12px;">—</span>
+        {% endif %}
+      </div>
+    </td>
+    <td>
+      {% set st = r.status or 'pending' %}
+      <span class="bdg s-{{ st }}">
+        {% if st=='paid' %}✓ Paguar{% elif st=='pending' %}⏳ Pritje{% elif st=='cash' %}💵 Cash{% elif st=='cancelled' %}✗ Anuluar{% else %}{{ st }}{% endif %}
+      </span>
+    </td>
+    <td>
+      <div class="act-cell">
+        <a href="{{ url_for('admin_reservation_detail', reservation_id=r.id) }}" class="btn-view">Shiko →</a>
+        <div class="btn-del">
+          <form method="POST" action="{{ url_for('delete_reservation', id=r.id) }}"
+                onsubmit="return confirm('Fshi rezervimin #{{ r.id }}?')">
+            <button type="submit" title="Fshi">✕</button>
+          </form>
+        </div>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="no-results" id="no-results">
+  <div style="font-size:1.8rem;margin-bottom:10px;opacity:.3;">🔍</div>
+  <div>// asnjë rezultat për kërkimin</div>
+</div>
+{% else %}
+<div class="empty"><div style="font-size:2rem;margin-bottom:12px;opacity:.3;">_</div><div>// asnjë rezervim</div></div>
+{% endif %}
+
+<script>
+// ── Dual Scroll Sync ──────────────────────────────────────────────────────
+(function(){
+  const topBar   = document.getElementById('scroll-top-bar');
+  const tblWrap  = document.getElementById('tbl-wrap');
+  const topInner = document.getElementById('scroll-top-inner');
+  if (!topBar || !tblWrap || !topInner) return;
+
+  function syncTopInner() {
+    const tbl = tblWrap.querySelector('table');
+    if (tbl) topInner.style.width = tbl.offsetWidth + 'px';
+  }
+  syncTopInner();
+  new ResizeObserver(syncTopInner).observe(tblWrap);
+
+  let syncing = false;
+  topBar.addEventListener('scroll', () => {
+    if (syncing) return; syncing = true;
+    tblWrap.scrollLeft = topBar.scrollLeft;
+    setTimeout(() => syncing = false, 0);
+  });
+  tblWrap.addEventListener('scroll', () => {
+    if (syncing) return; syncing = true;
+    topBar.scrollLeft = tblWrap.scrollLeft;
+    setTimeout(() => syncing = false, 0);
+  });
+})();
+
+// ── Search & Filter ───────────────────────────────────────────────────────
+function doSearch() {
+  const q      = document.getElementById('search-input').value.toLowerCase().trim();
+  const fSt    = document.getElementById('filter-status').value;
+  const fPay   = document.getElementById('filter-pay').value;
+  const rows   = document.querySelectorAll('#tbl-wrap tbody tr');
+  const clearBtn = document.getElementById('search-clear');
+  const countEl  = document.getElementById('search-count');
+  const noRes    = document.getElementById('no-results');
+
+  clearBtn.style.display = (q || fSt || fPay) ? '' : 'none';
+
+  let visible = 0;
+  rows.forEach(row => {
+    const text   = row.textContent.toLowerCase();
+    const status = (row.querySelector('[data-status]') || {dataset:{status:''}}).dataset.status ||
+                   (row.querySelector('.s-paid,  .s-cash, .s-cancelled, .s-confirmed') || {className:''}).className.match(/s-(\w+)/)?.[1] || '';
+    const payType = row.getAttribute('data-pay') || '';
+
+    const matchQ   = !q    || text.includes(q);
+    const matchSt  = !fSt  || status === fSt;
+    const matchPay = !fPay || payType === fPay;
+
+    const show = matchQ && matchSt && matchPay;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  countEl.textContent = (q || fSt || fPay) ? visible + ' rezultate' : '';
+  if (noRes) noRes.style.display = visible === 0 && rows.length > 0 ? '' : 'none';
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-status').value = '';
+  document.getElementById('filter-pay').value = '';
+  doSearch();
+}
+
+document.getElementById('search-input')?.addEventListener('input', doSearch);
+document.getElementById('filter-status')?.addEventListener('change', doSearch);
+document.getElementById('filter-pay')?.addEventListener('change', doSearch);
+
+// Shto data-pay attribute te çdo rresht
+document.querySelectorAll('#tbl-wrap tbody tr').forEach(row => {
+  const payCell = row.querySelector('.pay-type');
+  if (payCell) {
+    if (payCell.classList.contains('deposit')) row.setAttribute('data-pay','deposit');
+    else if (payCell.classList.contains('full')) row.setAttribute('data-pay','full');
+    else if (payCell.classList.contains('cash')) row.setAttribute('data-pay','cash');
+  }
+});
+</script>
+
+<script>
+(function() {
+  let interval = 30;
+  let countdown = interval;
+  let countdownTimer = null;
+  const statusEl = document.getElementById('refresh-status');
+  const countdownEl = document.getElementById('refresh-countdown');
+  const selectEl = document.getElementById('refresh-interval');
+
+  function updateContent() {
+    fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newStats = doc.getElementById('stats-bar');
+        const oldStats = document.getElementById('stats-bar');
+        if (newStats && oldStats) {
+          oldStats.innerHTML = newStats.innerHTML;
+          oldStats.classList.add('refresh-flash');
+          setTimeout(() => oldStats.classList.remove('refresh-flash'), 700);
+        }
+        const newTbl = doc.getElementById('tbl-wrap');
+        const oldTbl = document.getElementById('tbl-wrap');
+        if (newTbl && oldTbl) {
+          oldTbl.innerHTML = newTbl.innerHTML;
+          oldTbl.classList.add('refresh-flash');
+          setTimeout(() => oldTbl.classList.remove('refresh-flash'), 700);
+        }
+        statusEl.textContent = 'Përditësuar: ' + new Date().toLocaleTimeString('sq-AL');
+        countdown = interval;
+      })
+      .catch(() => { statusEl.textContent = 'Gabim në refresh'; });
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (interval === 0) {
+      statusEl.textContent = 'Auto-refresh: joaktiv';
+      countdownEl.textContent = '';
+      return;
+    }
+    countdown = interval;
+    statusEl.textContent = 'Auto-refresh: aktiv';
+    countdownTimer = setInterval(() => {
+      countdown--;
+      countdownEl.textContent = countdown + 's';
+      if (countdown <= 0) { updateContent(); countdown = interval; }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownEl.textContent = '';
+  }
+
+  selectEl.addEventListener('change', function() {
+    interval = parseInt(this.value);
+    startTimer();
+  });
+
+  startTimer();
+})();
+</script>
+
+{% endblock %}

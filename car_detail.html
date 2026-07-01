@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+  /* nav overrides */
+  body { background: #f4f7fb !important; }
+  header { background: #fff !important; border-bottom: 1px solid #dde3ef !important; box-shadow: 0 2px 12px rgba(26,115,232,0.07) !important; }
+  header nav a { color: #1a1a2e !important; }
+  header nav a:hover { color: #1a73e8 !important; }
+  .lang-switcher{display:flex;align-items:center;gap:2px;background:rgba(26,115,232,0.07);border:1px solid rgba(26,115,232,0.15);border-radius:20px;padding:3px;}
+  .lang-btn{background:none;border:none;color:#888;font-size:11px;font-weight:700;padding:4px 9px;border-radius:16px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+  .lang-btn:hover{color:#1a73e8;}
+  .lang-btn.active{background:#1a73e8;color:#fff;}
+
+  /* page */
+  .car-detail-container{max-width:1160px;margin:0 auto;padding:110px 24px 72px;}
+  .back-link{display:inline-flex;align-items:center;gap:8px;color:#1a73e8;font-size:0.88rem;font-weight:700;text-decoration:none;margin-bottom:32px;transition:gap .2s;}
+  .back-link:hover{gap:12px;}
+
+  /* grid */
+  .car-detail-grid{display:grid;grid-template-columns:1fr 400px;gap:32px;align-items:start;}
+  @media(max-width:900px){.car-detail-grid{grid-template-columns:1fr;}}
+
+  /* gallery */
+  .main-photo{width:100%;height:420px;overflow:hidden;border-radius:20px;background:#e8edf5;margin-bottom:12px;}
+  .main-photo img{width:100%;height:100%;object-fit:cover;transition:transform .4s;}
+  .main-photo:hover img{transform:scale(1.03);}
+  .photo-thumbnails{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;}
+  .thumbnail{height:72px;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:all .2s;display:block;width:100%;object-fit:cover;}
+  .thumbnail:hover{border-color:#1a73e8;transform:translateY(-2px);}
+  .thumbnail.active{border-color:#0d47a1;}
+
+  /* info card */
+  .car-info{background:#fff;border-radius:20px;padding:32px;box-shadow:0 4px 24px rgba(13,71,161,0.08);border:1px solid #dde3ef;position:sticky;top:100px;}
+  .car-info h1{font-size:clamp(1.4rem,2.5vw,1.9rem);font-weight:900;color:#1a1a2e;letter-spacing:-0.5px;margin-bottom:4px;}
+  .car-year{font-size:0.88rem;color:#8a94a8;font-weight:600;margin-bottom:20px;}
+
+  .price-tag{background:linear-gradient(135deg,#0d47a1,#1a73e8);color:#fff;border-radius:14px;padding:16px 22px;margin-bottom:24px;display:flex;align-items:baseline;gap:6px;}
+  .price-num{font-size:2rem;font-weight:900;letter-spacing:-1px;}
+  .price-label{font-size:0.85rem;opacity:.8;font-weight:600;}
+
+  .specs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+  .spec-item{background:#f4f7fb;border-radius:12px;padding:12px 14px;border:1px solid #eef0f6;}
+  .spec-label{font-size:0.68rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#8a94a8;margin-bottom:4px;}
+  .spec-value{font-size:0.95rem;font-weight:700;color:#1a1a2e;}
+
+  .cd-divider{height:1px;background:#eef0f6;margin:20px 0;}
+
+  .features-list{margin:0;}
+  .features-list h3{font-size:0.78rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#1a73e8;margin-bottom:12px;}
+  .features-list ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .features-list li{font-size:0.87rem;color:#5a6070;font-weight:500;display:flex;align-items:center;gap:8px;}
+  .features-list li::before{content:'';width:18px;height:18px;background:rgba(26,115,232,.12) url("data:image/svg+xml,%3Csvg viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolyline points='2 6 5 9 10 3' stroke='%231a73e8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center/11px;border-radius:50%;flex-shrink:0;}
+
+  .reserve-btn{display:block;width:100%;padding:16px;background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;text-align:center;text-decoration:none;border-radius:12px;font-size:1rem;font-weight:800;transition:all .2s;box-shadow:0 4px 18px rgba(26,115,232,.35);margin-top:20px;border:none;cursor:pointer;}
+  .reserve-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(26,115,232,.45);}
+  .status-reserved{display:block;width:100%;padding:16px;background:#fff0f0;color:#e53935;text-align:center;border-radius:12px;font-size:.95rem;font-weight:800;border:1px solid rgba(229,57,53,.2);margin-top:20px;}
+
+  /* pickup/dropoff location display on car detail */
+  .location-info{background:#f0f5ff;border:1px solid #ccd9ff;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;}
+  .location-info-row{display:flex;align-items:center;gap:8px;font-size:0.85rem;color:#2c3e6b;font-weight:600;}
+  .location-info-row .loc-icon{font-size:1rem;}
+  .location-info-row span{color:#1a73e8;font-weight:700;}
+  .location-info-label{font-size:0.68rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#8a94a8;margin-bottom:2px;}
+
+  @media(max-width:768px){.car-detail-container{padding:88px 16px 48px;}.main-photo{height:280px;}.specs-grid{grid-template-columns:1fr;}}
+
+  @media (max-width: 768px) {
+    .car-detail-container { padding: 80px 14px 40px !important; }
+    .car-detail-grid { grid-template-columns: 1fr !important; gap: 20px !important; }
+    .main-photo { height: 240px !important; }
+    .car-info { position: static !important; padding: 20px 16px !important; border-radius: 16px !important; }
+    .specs-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+    .price-num { font-size: 1.6rem !important; }
+    .reserve-btn { padding: 14px !important; font-size: 0.95rem !important; }
+    .photo-thumbnails { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important; }
+  }
+  @media (max-width: 480px) {
+    .specs-grid { grid-template-columns: 1fr 1fr !important; }
+    .car-info h1 { font-size: 1.3rem !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="car-detail-container">
+  {% set back_url = url_for('cars') %}
+  {% if start_date %}
+    {% set back_url = back_url + '?start_date=' + start_date + '&end_date=' + end_date %}
+    {% if pickup_time      %}{% set back_url = back_url + '&pickup_time='      + pickup_time      %}{% endif %}
+    {% if dropoff_time     %}{% set back_url = back_url + '&dropoff_time='     + dropoff_time     %}{% endif %}
+    {% if pickup_location  %}{% set back_url = back_url + '&pickup_location='  + pickup_location  %}{% endif %}
+    {% if dropoff_location %}{% set back_url = back_url + '&dropoff_location=' + dropoff_location %}{% endif %}
+    {% if driver_age       %}{% set back_url = back_url + '&driver_age='       + driver_age       %}{% endif %}
+  {% endif %}
+  <a href="{{ back_url }}" class="back-link" data-i18n="cardetail.back">← Kthehu te Makinat</a>
+
+  <div class="car-detail-grid">
+
+    <!-- LEFT: photos -->
+    <div class="car-photos">
+      {% if car.photos %}
+        {% set photo_list = car.photos.split(',') %}
+        <div class="main-photo">
+          <img id="mainPhoto" src="{{ url_for('static', filename='images/cars/' + photo_list[0].strip()) }}" alt="{{ car.brand }} {{ car.model }}">
+        </div>
+        {% if photo_list|length > 1 %}
+        <div class="photo-thumbnails">
+          {% for photo in photo_list %}
+          <img src="{{ url_for('static', filename='images/cars/' + photo.strip()) }}"
+               alt="Thumbnail {{ loop.index }}"
+               onclick="changeMainPhoto(this.src)"
+               class="thumbnail {% if loop.index == 1 %}active{% endif %}">
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% else %}
+        <div class="main-photo">
+          <img src="{{ url_for('static', filename='images/default-car.jpg') }}" alt="No image">
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- RIGHT: info card -->
+    <div class="car-info">
+      <h1>{{ car.brand }} {{ car.model }}</h1>
+      <p class="car-year"><span data-i18n="cardetail.year">Viti:</span> {{ car.year }}</p>
+
+      <div class="price-tag">
+        <span class="price-num">{{ (car.effective_price|float * 100)|round(0)|int }} LEK</span>
+        <span class="price-label" data-i18n="cars.per_day_lbl">/ ditë</span>
+        {% if car.is_seasonal %}
+        <span style="background:rgba(255,255,255,0.25);color:#fff;font-size:0.7rem;font-weight:800;padding:3px 10px;border-radius:20px;margin-left:8px;">☀️ Çmim Sezonal</span>
+        {% endif %}
+      </div>
+      {% if car.is_seasonal %}
+      <div style="background:rgba(255,152,0,0.1);border:1px solid rgba(255,152,0,0.3);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:0.82rem;color:#e65100;">
+        ☀️ <strong>Çmim sezonal aktiv</strong> — çmimi bazë {{ (car.price_per_day|float * 100)|round(0)|int }} LEK/ditë
+      </div>
+      {% endif %}
+
+      <!-- Pickup / Dropoff location (passed from search) -->
+      {% if pickup_location or dropoff_location %}
+      <div class="location-info">
+        {% if pickup_location %}
+        <div>
+          <div class="location-info-label" data-i18n="hero.pickup_loc">Vendi i Marrjes</div>
+          <div class="location-info-row">
+            <span class="loc-icon">📍</span>
+            <span>{{ pickup_location_label or pickup_location }}</span>
+          </div>
+        </div>
+        {% endif %}
+        {% if dropoff_location %}
+        <div>
+          <div class="location-info-label" data-i18n="hero.dropoff_loc">Vendi i Lënies</div>
+          <div class="location-info-row">
+            <span class="loc-icon">📍</span>
+            <span>{{ dropoff_location_label or dropoff_location }}</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Specs -->
+      <div class="specs-grid">
+        <div class="spec-item">
+          <div class="spec-label" data-i18n="cardetail.seats">Ulëse</div>
+          <div class="spec-value">{{ car.seats }} <span data-i18n="cardetail.persons">Persona</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label" data-i18n="cardetail.fuel">Karburanti</div>
+          <div class="spec-value">{{ car.fuel }}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label" data-i18n="cardetail.transmission">Transmisioni</div>
+          <div class="spec-value">{{ car.transmission }}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label" data-i18n="cardetail.status">Statusi</div>
+          <div class="spec-value" style="color:{% if car.status == 'available' %}#4caf50{% else %}#dc3545{% endif %}">
+            {% if car.status == 'available' %}
+              <span data-i18n="cardetail.available">E Disponueshme</span>
+            {% else %}
+              <span data-i18n="cardetail.unavailable">E Rezervuar</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if car.status == 'available' %}
+        {% set res_url = url_for('reserve', car_id=car.id) %}
+        {% if start_date %}
+          {% set res_url = res_url + '?start_date=' + start_date + '&end_date=' + end_date %}
+          {% if pickup_time      %}{% set res_url = res_url + '&pickup_time='      + pickup_time      %}{% endif %}
+          {% if dropoff_time     %}{% set res_url = res_url + '&dropoff_time='     + dropoff_time     %}{% endif %}
+          {% if pickup_location  %}{% set res_url = res_url + '&pickup_location='  + pickup_location  %}{% endif %}
+          {% if dropoff_location %}{% set res_url = res_url + '&dropoff_location=' + dropoff_location %}{% endif %}
+          {% if driver_age       %}{% set res_url = res_url + '&driver_age='       + driver_age       %}{% endif %}
+        {% endif %}
+        <a href="{{ res_url }}" class="reserve-btn" data-i18n="cardetail.reserve_btn">Rezervo Tani</a>
+      {% else %}
+        <div class="status-reserved" data-i18n="cardetail.unavailable">Aktualisht e Rezervuar</div>
+      {% endif %}
+
+      <div class="cd-divider"></div>
+
+      <div class="features-list">
+        <h3 data-i18n="cardetail.includes">Përfshihet në çmim:</h3>
+        <ul>
+          <li data-i18n="cardetail.inc1">Kilometrazh i pakufizuar</li>
+          <li data-i18n="cardetail.inc2">Siguracion bazë</li>
+          <li data-i18n="cardetail.inc3">Asistencë rrugore 24/7</li>
+          <li data-i18n="cardetail.inc4">Pa tarifa të fshehura</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function changeMainPhoto(src) {
+  document.getElementById('mainPhoto').src = src;
+  document.querySelectorAll('.thumbnail').forEach(function(t){
+    t.classList.toggle('active', t.src === src);
+  });
+}
+</script>
+{% endblock %}

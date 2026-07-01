@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Terms & Conditions – {{ tenant.name if tenant else "Rental 13" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .terms-content { display: none; }
+  .terms-content.active { display: block; }
+
+  .legal-wrap {
+    max-width: 780px;
+    margin: 80px auto;
+    padding: 0 28px 100px;
+    font-family: inherit;
+  }
+
+  .legal-wrap h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .legal-wrap .subtitle {
+    font-size: 13px;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border, #dde3ef);
+  }
+
+  .legal-wrap h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text, #1a1a2e);
+    margin: 32px 0 10px;
+  }
+
+  .legal-wrap p {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 12px;
+  }
+
+  .legal-wrap ul {
+    padding-left: 20px;
+    margin-bottom: 14px;
+  }
+
+  .legal-wrap li {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 4px;
+  }
+
+  .legal-wrap a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+
+  .legal-wrap a:hover {
+    text-decoration: underline;
+  }
+
+  .legal-wrap strong {
+    color: var(--text, #1a1a2e);
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="legal-wrap">
+
+  <!-- SQ -->
+  <div class="terms-content" data-lang-block="sq">
+    <h1>Kushtet e Përdorimit</h1>
+    <p class="subtitle">Hyrë në fuqi: {{ date }}</p>
+    <h3>1. Pranimi i Kushteve</h3>
+    <p>Duke përdorur shërbimet e <strong>{{ tenant.name if tenant else "Rental 13" }}</strong>, ju konfirmoni që keni lexuar, kuptuar dhe pranuar këto kushte plotësisht. Nëse nuk i pranoni, ju lutemi mos përdorni shërbimin tonë.</p>
+    <h3>2. Kushtet e Marrjes me Qira</h3>
+    <p>Qiramarrësi duhet të ketë moshën minimale <strong>21 vjeç</strong> dhe patentë të vlefshme. Makina lëshohet vetëm pas prezantimit të dokumenteve të vlefshme (ID/Pasaportë + Patentë). Periudha minimale e qirasë është 1 (një) ditë.</p>
+    <h3>3. Pagesa dhe Anulimi</h3>
+    <p>Pagesa kryhet sipas çmimeve të konfirmuara në rezervim. Anulimi më shumë se 48 orë para datës së marrjes është pa penalitet. Anulimi brenda 48 orëve mund të aplikojë tarifë anulimi prej 50% të shumës totale.</p>
+    <h3>4. Përgjegjësia për Dëmet</h3>
+    <p>Qiramarrësi është plotësisht përgjegjës për çdo dëm të shkaktuar gjatë periudhës së qirasë, përfshirë aksidentet, vjedhjen ose dëmtimin. Sigurimi bazë është i përfshirë, por dëmet me pakujdesi ose shkeljet e trafikut janë përgjegjësi e qiramarrësit.</p>
+    <h3>5. Përdorimi i Makinës</h3>
+    <p>Ndalohet rreptësisht: drejtimi nën ndikimin e alkoolit/drogës, transporti i mallrave ilegale, dhe lëvizja jashtë territorit të Shqipërisë pa leje paraprake me shkrim.</p>
+    <h3>6. Kthimi i Makinës</h3>
+    <p>Makina duhet të kthehet në datën, orën dhe lokacionin e rënë dakord. Vonesa pa njoftim paraprak mund të rezultojë në tarifa shtesë për çdo orë vonesë.</p>
+    <h3>7. Ndryshimet e Kushteve</h3>
+    <p>Ne rezervojmë të drejtën të ndryshojmë këto kushte në çdo kohë. Ndryshimet hyjnë në fuqi menjëherë pas publikimit në faqen tonë.</p>
+    <h3>8. Kontakti</h3>
+    <p>📍 Durrës, Shqipëri &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+  <!-- EN -->
+  <div class="terms-content" data-lang-block="en">
+    <h1>Terms &amp; Conditions</h1>
+    <p class="subtitle">Effective date: {{ date }}</p>
+    <h3>1. Acceptance of Terms</h3>
+    <p>By using the services of <strong>{{ tenant.name if tenant else "Rental 13" }}</strong>, you confirm that you have read, understood and fully accepted these terms. If you do not accept them, please do not use our service.</p>
+    <h3>2. Rental Conditions</h3>
+    <p>The renter must be at least <strong>21 years old</strong> and hold a valid driving license. The vehicle is handed over only upon presentation of valid documents (ID/Passport + License). The minimum rental period is 1 (one) day.</p>
+    <h3>3. Payment and Cancellation</h3>
+    <p>Payment is made according to the prices confirmed in the reservation. Cancellation more than 48 hours before the pickup date is free of charge. Cancellation within 48 hours may incur a cancellation fee of 50% of the total amount.</p>
+    <h3>4. Liability for Damages</h3>
+    <p>The renter is fully responsible for any damage caused during the rental period, including accidents, theft or damage. Basic insurance is included, but damages due to negligence or traffic violations are the renter's responsibility.</p>
+    <h3>5. Vehicle Use</h3>
+    <p>Strictly prohibited: driving under the influence of alcohol/drugs, transporting illegal goods, and travelling outside Albanian territory without prior written permission.</p>
+    <h3>6. Vehicle Return</h3>
+    <p>The vehicle must be returned on the agreed date, time and location. Delays without prior notice may result in additional charges for each hour of delay.</p>
+    <h3>7. Changes to Terms</h3>
+    <p>We reserve the right to change these terms at any time. Changes take effect immediately upon publication.</p>
+    <h3>8. Contact</h3>
+    <p>📍 Durrës, Albania &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+  <!-- IT -->
+  <div class="terms-content" data-lang-block="it">
+    <h1>Termini e Condizioni</h1>
+    <p class="subtitle">Data di entrata in vigore: {{ date }}</p>
+    <h3>1. Accettazione dei Termini</h3>
+    <p>Utilizzando i servizi di <strong>{{ tenant.name if tenant else "Rental 13" }}</strong>, confermate di aver letto, compreso e accettato integralmente questi termini. Se non li accettate, vi preghiamo di non utilizzare il nostro servizio.</p>
+    <h3>2. Condizioni di Noleggio</h3>
+    <p>Il noleggiatore deve avere almeno <strong>21 anni</strong> e possedere una patente di guida valida. Il veicolo viene consegnato solo previa presentazione di documenti validi (ID/Passaporto + Patente). Il periodo minimo di noleggio è di 1 (uno) giorno.</p>
+    <h3>3. Pagamento e Cancellazione</h3>
+    <p>Il pagamento viene effettuato secondo i prezzi confermati nella prenotazione. La cancellazione effettuata più di 48 ore prima della data di ritiro è gratuita. La cancellazione entro 48 ore può comportare una penale del 50% dell'importo totale.</p>
+    <h3>4. Responsabilità per Danni</h3>
+    <p>Il noleggiatore è pienamente responsabile per qualsiasi danno causato durante il periodo di noleggio, inclusi incidenti, furto o deterioramento. L'assicurazione base è inclusa, ma i danni dovuti a negligenza o violazioni del codice della strada sono responsabilità del noleggiatore.</p>
+    <h3>5. Utilizzo del Veicolo</h3>
+    <p>È severamente vietato: guidare sotto l'influenza di alcol/droghe, trasportare merci illegali e spostarsi fuori dal territorio albanese senza previa autorizzazione scritta.</p>
+    <h3>6. Restituzione del Veicolo</h3>
+    <p>Il veicolo deve essere restituito nella data, ora e luogo concordati. I ritardi senza preavviso possono comportare addebiti aggiuntivi per ogni ora di ritardo.</p>
+    <h3>7. Modifiche ai Termini</h3>
+    <p>Ci riserviamo il diritto di modificare questi termini in qualsiasi momento. Le modifiche entrano in vigore immediatamente dopo la pubblicazione.</p>
+    <h3>8. Contatti</h3>
+    <p>📍 Durrës, Albania &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+</div>
+
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var lang = localStorage.getItem('lang') || 'sq';
+  document.querySelectorAll('[data-lang-block]').forEach(function(el) {
+    el.style.display = el.getAttribute('data-lang-block') === lang ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "admin_layout.html" %}
+{% block title %}Reviews{% endblock %}
+{% block page_title %}⭐ Reviews{% endblock %}
+
+{% block content %}
+
+
+{% if reviews %}
+
+<style>
+.rv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.rv-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px;
+  transition:border-color .2s;
+}
+.rv-card:hover { border-color:var(--primary); }
+.rv-card.pend  { border-left:3px solid var(--amber); }
+.rv-card.appr  { border-left:3px solid var(--green); }
+.rv-name  { font-size:0.95rem; font-weight:800; color:var(--text); }
+.rv-date  { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+.rv-badge { font-size:0.68rem; font-weight:800; padding:3px 10px; border-radius:999px; text-transform:uppercase; }
+.rv-badge.pend { background:var(--amber-l); color:var(--amber); border:1px solid rgba(217,119,6,.2); }
+.rv-badge.appr { background:var(--green-l); color:var(--green); border:1px solid rgba(22,163,74,.2); }
+.rv-comment { color:var(--muted); font-size:0.87rem; line-height:1.6; margin:12px 0; }
+.rv-btn { border:none; border-radius:8px; padding:6px 14px; font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; transition:opacity .15s; }
+.rv-btn:hover { opacity:.85; }
+</style>
+
+
+<style>
+.ftab { background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:.82rem; font-weight:700; padding:7px 16px; cursor:pointer; transition:all .15s; }
+.ftab.active, .ftab:hover { border-color:var(--primary); color:var(--primary); background:var(--primary-l); }
+</style>
+
+<div class="rv-grid">
+{% for r in reviews %}
+<div class="rv-card {{ 'appr' if r.approved else 'pend' }}" data-s="{{ 'appr' if r.approved else 'pend' }}">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
+    <div>
+      <div class="rv-name">{{ r.name }}</div>
+      <div class="rv-date">{{ r.created_at.strftime('%d %b %Y, %H:%M') if r.created_at else '-' }}</div>
+    </div>
+    <span class="rv-badge {{ 'appr' if r.approved else 'pend' }}">{{ 'Aprovuar' if r.approved else 'Pritje' }}</span>
+  </div>
+
+  <div style="margin-bottom:10px;">
+    {% for i in range(r.stars) %}<span style="color:#ffc107;font-size:15px;">★</span>{% endfor %}
+    {% for i in range(5-r.stars) %}<span style="color:#2a2a4a;font-size:15px;">★</span>{% endfor %}
+    <span style="color:var(--muted);font-size:11px;margin-left:4px;">{{ r.stars }}/5</span>
+  </div>
+
+  <div class="rv-comment">
+    {% if r.comment|length > 120 %}
+      <span id="s{{r.id}}">{{ r.comment[:120] }}... <button onclick="exp({{r.id}})" style="background:none;border:none;color:#1a73e8;cursor:pointer;font-size:12px;">▼ më shumë</button></span>
+      <span id="f{{r.id}}" style="display:none;">{{ r.comment }} <button onclick="col({{r.id}})" style="background:none;border:none;color:#1a73e8;cursor:pointer;font-size:12px;">▲ fshih</button></span>
+    {% else %}{{ r.comment }}{% endif %}
+  </div>
+
+  {% if r.email %}<div style="font-size:.75rem;color:var(--muted);margin-bottom:12px;">✉ {{ r.email }}</div>{% endif %}
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% if not r.approved %}
+    <a href="/admin/reviews/approve/{{ r.id }}" class="rv-btn" style="background:#2ecc71;color:#000;">✓ Aprovo</a>
+    {% else %}
+    <a href="/admin/reviews/reject/{{ r.id }}"  class="rv-btn" style="background:#ffc107;color:#000;">✕ Refuzo</a>
+    {% endif %}
+    <a href="/admin/reviews/delete/{{ r.id }}" onclick="return confirm('Fshi?')" class="rv-btn" style="background:#e74c3c;color:#fff;">🗑 Fshi</a>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+{% else %}
+<div style="text-align:center;padding:60px;background:#1a1a2e;border-radius:16px;border:1px solid #2a2a4a;">
+  <div style="font-size:3rem;margin-bottom:12px;">⭐</div>
+  <p style="color:var(--muted);">Nuk ka reviews akoma.</p>
+</div>
+{% endif %}
+
+<script>
+function filt(f){
+  document.querySelectorAll('.ftab').forEach(function(t){t.classList.remove('active');});
+  document.querySelector('[data-f="'+f+'"]').classList.add('active');
+  document.querySelectorAll('.rv-card').forEach(function(c){
+    c.style.display=(f==='all'||c.dataset.s===f)?'':'none';
+  });
+}
+function exp(id){document.getElementById('s'+id).style.display='none';document.getElementById('f'+id).style.display='';}
+function col(id){document.getElementById('f'+id).style.display='none';document.getElementById('s'+id).style.display='';}
+</script>
+{% endblock %}

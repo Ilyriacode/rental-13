@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Ekorent-auto - About{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="about-hero"
+ style="background-image:
+ linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+ url('{{ url_for('static', filename='images/a.1.jpg') }}');">
+  <div class="about-hero-content">
+    <h1 data-i18n="about.hero_title">About Us</h1>
+    <p data-i18n="about.hero_sub">Your reliable partner for car rentals in Albania</p>
+  </div>
+</section>
+
+<!-- WHO WE ARE -->
+<section class="about-section">
+  <div class="about-text">
+    <h2 data-i18n="about.who_title">Who We Are</h2>
+    <p data-i18n="about.who_text">
+      Ekorent-auto is a professional car rental company focused on quality,
+      safety and customer satisfaction. We offer modern vehicles and transparent pricing.
+    </p>
+  </div>
+  <div class="about-image">
+    <img src="{{ url_for('static', filename='images/a.1.jpg') }}" alt="Rent a Car Albania">
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="why-us">
+  <h2 data-i18n="about.why_title">Why Choose Us</h2>
+  <div class="why-cards">
+    <div class="card">🚗<p data-i18n="about.why1">Modern &amp; clean cars</p></div>
+    <div class="card">💰<p data-i18n="about.why2">No hidden fees</p></div>
+    <div class="card">⏱️<p data-i18n="about.why3">24/7 Support</p></div>
+    <div class="card">📍<p data-i18n="about.why4">Pick-up anywhere</p></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats">
+  <div class="stat">
+    <span class="icon">🚗</span>
+    <strong>100+</strong>
+    <p data-i18n="about.stat1">Cars Available</p>
+  </div>
+  <div class="stat">
+    <span class="icon">😊</span>
+    <strong>1000+</strong>
+    <p data-i18n="about.stat2">Happy Clients</p>
+  </div>
+  <div class="stat">
+    <span class="icon">🏆</span>
+    <strong>5+</strong>
+    <p data-i18n="about.stat3">Years Experience</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <h2 data-i18n="about.cta">Ready to book your car?</h2>
+  <a href="{{ url_for('contact') }}" class="btn" data-i18n="about.cta_btn">Contact Us</a>
+</section>
+
+{% endblock %}

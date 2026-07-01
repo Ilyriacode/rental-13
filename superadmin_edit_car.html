@@ -1,0 +1,60 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Modifiko Makinë{% endblock %}
+{% block page_title %}✏️ Modifiko — {{ car.brand }} {{ car.model }}{% endblock %}
+{% block content %}
+<div style="margin-bottom:16px">
+  <a href="/superadmin/fleet" class="sa-btn btn-ghost btn-sm">← Fleet</a>
+</div>
+<div class="sa-card" style="max-width:640px">
+  <form method="POST" enctype="multipart/form-data">
+    <div class="sa-form-row">
+      <div class="sa-field"><label>Marka</label><input type="text" name="brand" value="{{ car.brand }}" required></div>
+      <div class="sa-field"><label>Modeli</label><input type="text" name="model" value="{{ car.model }}" required></div>
+      <div class="sa-field"><label>Viti</label><input type="number" name="year" value="{{ car.year }}" required></div>
+      <div class="sa-field"><label>Çmimi / Ditë (LEK)</label><input type="number" name="price_per_day" value="{{ (car.price_per_day|float * 100)|int }}" step="1" required></div>
+      <div class="sa-field"><label>Transmisioni</label>
+        <select name="transmission">
+          <option value="Manual" {% if car.transmission=='Manual' %}selected{% endif %}>Manual</option>
+          <option value="Automatic" {% if car.transmission=='Automatic' %}selected{% endif %}>Automatic</option>
+        </select>
+      </div>
+      <div class="sa-field"><label>Karburanti</label>
+        <select name="fuel">
+          <option value="Benzinë" {% if car.fuel=='Benzinë' %}selected{% endif %}>Benzinë</option>
+          <option value="Diesel"  {% if car.fuel=='Diesel'  %}selected{% endif %}>Diesel</option>
+          <option value="Elektrike" {% if car.fuel=='Elektrike' %}selected{% endif %}>Elektrike</option>
+          <option value="Hibride" {% if car.fuel=='Hibride' %}selected{% endif %}>Hibride</option>
+        </select>
+      </div>
+      <div class="sa-field"><label>Ulëset</label><input type="number" name="seats" value="{{ car.seats }}" min="2" max="9"></div>
+      <div class="sa-field"><label>Targa</label><input type="text" name="plate" value="{{ car.plate or '' }}" placeholder="p.sh. AA 123 BB" style="text-transform:uppercase;letter-spacing:0.05em;font-family:monospace;"></div>
+      <div class="sa-field"><label>Statusi</label>
+        <select name="status">
+          <option value="available"   {% if (car.status or 'available')=='available'   %}selected{% endif %}>✅ Available</option>
+          <option value="rented"      {% if car.status=='rented'      %}selected{% endif %}>🔑 Rented</option>
+          <option value="maintenance" {% if car.status=='maintenance' %}selected{% endif %}>🔧 Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="sa-field"><label>Shto Foto</label>
+      <input type="file" name="photos" multiple accept="image/*">
+    </div>
+    {% if car.photos %}
+    <div style="margin-bottom:14px">
+      <label style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px">Fotot Aktuale</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% for photo in car.photos.split(',') %}
+        <div style="position:relative">
+          <img src="{{ url_for('static', filename='images/cars/' + photo) }}" style="width:80px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div style="display:flex;gap:8px">
+      <button type="submit" class="sa-btn btn-orange">💾 Ruaj</button>
+      <a href="/superadmin/fleet" class="sa-btn btn-ghost">Anulo</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

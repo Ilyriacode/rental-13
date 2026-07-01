@@ -1,0 +1,48 @@
+{% extends "admin_layout.html" %}
+{% block title %}Makinat{% endblock %}
+{% block page_title %}Makinat{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:18px;">
+  <a href="/admin/cars/add" class="btn btn-success">➕ Shto Makinë</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+<div style="overflow-x:auto;">
+<table class="tbl">
+  <thead>
+    <tr><th>Foto</th><th>#</th><th>Marka</th><th>Modeli</th><th>Viti</th><th>Targa</th><th>Çmimi/Ditë</th><th>Statusi</th><th>Veprime</th></tr>
+  </thead>
+  <tbody>
+    {% for car in cars %}
+    <tr>
+      <td>
+        {% if car.photos %}{% set pl=car.photos.split(',') %}
+          <img src="{{ url_for('static', filename='images/cars/'+pl[0].strip()) }}" class="thumb" onerror="this.parentElement.innerHTML='<div class=no-thumb>📷</div>'">
+        {% else %}<div class="no-thumb">📷</div>{% endif %}
+      </td>
+      <td><strong style="color:var(--primary);">#{{ car.id }}</strong></td>
+      <td style="font-weight:600;">{{ car.brand }}</td>
+      <td>{{ car.model }}</td>
+      <td style="color:var(--muted);">{{ car.year }}</td>
+      <td>
+        {% if car.plate %}<span style="font-family:monospace;font-size:12px;font-weight:700;background:var(--primary-l);color:var(--primary);padding:2px 8px;border-radius:5px;border:1px solid var(--primary-l);letter-spacing:.06em;">{{ car.plate }}</span>{% else %}<span style="color:var(--muted);">—</span>{% endif %}
+      </td>
+      <td><strong>{{ (car.price_per_day|float * 100)|round(0)|int }} LEK</strong></td>
+      <td>
+        {% if car.is_available %}<span class="status status-paid">✅ E Lirë</span>
+        {% else %}<span class="status status-pending">📅 E Zënë</span>{% endif %}
+      </td>
+      <td style="white-space:nowrap;">
+        <a href="/admin/cars/edit/{{ car.id }}" class="btn btn-secondary btn-sm">✏️ Edito</a>
+        <a href="/admin/cars/delete/{{ car.id }}" class="btn btn-danger btn-sm" onclick="return confirm('Fshi?')">🗑️</a>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted);">Nuk ka makina.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

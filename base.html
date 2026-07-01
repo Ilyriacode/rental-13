@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}{{ tenant.name if tenant else "Rental 13" }}{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="{% if tenant and tenant.logo %}{{ tenant.logo }}{% else %}{{ url_for('static', filename='images/logo .png') }}{% endif %}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='car-cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='user-session.css') }}">
+  {% block extra_css %}{% endblock %}
+  <style>
+    :root {
+      --primary: {{ tenant.primary_color if tenant and tenant.primary_color else "#1a73e8" }};
+      --primary-light: #4a9eff;
+      --primary-dark: #0d47a1;
+      --accent: #ff6b2b;
+      --bg: #ffffff;
+      --bg-secondary: #f4f7fb;
+      --text: #1a1a2e;
+      --text-muted: #5a6070;
+      --border: #dde3ef;
+      --shadow: 0 4px 24px rgba(26,115,232,0.10);
+    }
+
+    /* ── Lang Switcher ── */
+    .lang-switcher {
+      display: flex; align-items: center; gap: 2px;
+      background: rgba(26,115,232,0.07);
+      border: 1px solid rgba(26,115,232,0.15);
+      border-radius: 20px; padding: 3px;
+    }
+    .lang-btn {
+      background: none; border: none; color: #888;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 4px 9px; border-radius: 16px; cursor: pointer;
+      transition: all 0.2s; text-transform: uppercase;
+    }
+    .lang-btn:hover { color: var(--primary); }
+    .lang-btn.active { background: var(--primary); color: #fff; }
+
+
+
+    /* ── Global body/header overrides for light theme ── */
+    body {
+      background: var(--bg) !important;
+      color: var(--text) !important;
+    }
+    header {
+      background: #fff !important;
+      border-bottom: 1px solid var(--border) !important;
+      box-shadow: 0 2px 12px rgba(26,115,232,0.07) !important;
+    }
+    header nav a {
+      color: var(--text) !important;
+    }
+    header nav a.active,
+    header nav a:hover {
+      color: var(--primary) !important;
+    }
+    .hamburger span {
+      background: var(--text) !important;
+    }
+
+    /* ── MOBILE NAV ────────────────────────────────── */
+    @media (max-width: 768px) {
+      header nav {
+        padding: 0 16px !important;
+        height: 60px !important;
+      }
+      .nav-links {
+        position: fixed !important;
+        top: 60px !important; left: 0 !important; right: 0 !important;
+        background: #fff !important;
+        border-bottom: 1px solid var(--border) !important;
+        box-shadow: 0 8px 24px rgba(26,115,232,0.10) !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        padding: 16px 0 !important;
+        display: none !important;
+        z-index: 999 !important;
+        gap: 0 !important;
+      }
+      .nav-links.open { display: flex !important; }
+      .nav-links a {
+        width: 100% !important;
+        padding: 13px 24px !important;
+        font-size: 1rem !important;
+        border-bottom: 1px solid #f4f7fb !important;
+      }
+      .nav-links a:last-child { border-bottom: none !important; }
+      .nav-right { margin-left: auto !important; margin-right: 52px !important; }
+      .hamburger { display: flex !important; }
+
+      /* Footer */
+      .footer-container {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 28px 20px !important;
+        padding: 40px 20px !important;
+      }
+      .footer-bottom { padding: 16px 20px !important; font-size: 12px !important; }
+    }
+    @media (max-width: 480px) {
+      .footer-container { grid-template-columns: 1fr !important; }
+      .nav-right { margin-right: 48px !important; }
+      .lang-btn { padding: 4px 7px !important; font-size: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <div class="logo">
+      {% if tenant and tenant.logo %}
+        <img src="{{ tenant.logo }}" alt="{{ tenant.name }}">
+      {% else %}
+        <img src="{{ url_for('static', filename='images/logo .png') }}" alt="Rental 13 Logo" style="height:52px;width:auto;">
+      {% endif %}
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %} data-i18n="nav.home">Kryefaqja</a>
+      <a href="{{ url_for('cars') }}" {% if request.endpoint == 'cars' %}class="active"{% endif %} data-i18n="nav.cars">Makinat</a>
+      <a href="{{ url_for('contact') }}" {% if request.endpoint == 'contact' %}class="active"{% endif %} data-i18n="nav.contact">Kontakt</a>
+    </div>
+    <div class="nav-right">
+      <div class="lang-switcher">
+        <button class="lang-btn" data-lang="sq" onclick="setLang('sq')">SQ</button>
+        <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" data-lang="it" onclick="setLang('it')">IT</button>
+      </div>
+    </div>
+    <div class="hamburger" id="hamburger">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+</header>
+
+{% block content %}{% endblock %}
+
+<footer class="main-footer" style="background:#1a1a2e !important; color:#e0e6f0 !important;">
+  <div class="footer-container">
+    <div class="footer-col">
+      {% if tenant and tenant.logo %}
+        <img src="{{ tenant.logo }}" alt="{{ tenant.name }}" style="height:48px;width:auto;margin-bottom:10px;filter:brightness(0) invert(1);">
+      {% else %}
+        <img src="{{ url_for('static', filename='images/logo .png') }}" alt="Rental 13" style="height:48px;width:auto;margin-bottom:10px;filter:brightness(0) invert(1);">
+      {% endif %}
+      <p data-i18n="footer.description">{{ tenant.description if tenant and tenant.description else "Ofrues profesional i makinave me qira." }}</p>
+    </div>
+    <div class="footer-col">
+      <h4 style="color:#fff;">Menu</h4>
+      <ul>
+        <li><a href="{{ url_for('index') }}" data-i18n="nav.home" style="color:#a0b0c8;">Kryefaqja</a></li>
+        <li><a href="{{ url_for('cars') }}" data-i18n="nav.cars" style="color:#a0b0c8;">Makinat</a></li>
+        <li><a href="{{ url_for('contact') }}" data-i18n="nav.contact" style="color:#a0b0c8;">Kontakt</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="nav.contact" style="color:#fff;">Kontakt</h4>
+      <p>📍 Durrës, Shqipëri</p>
+      <p>📞 +355 69 978 8808</p>
+      <p>✉️ <a href="mailto:rental.13durres@gmail.com" style="color:#4a9eff;">rental.13durres@gmail.com</a></p>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="follow" style="color:#fff;">Na ndiqni</h4>
+      <div class="footer-social">
+        <a href="https://www.facebook.com/p/Rental-13-61577604548992/" style="color:#4a9eff;">Facebook</a>
+        <a href="https://www.instagram.com/rental_13_car_rent/" style="color:#4a9eff;">Instagram</a>
+        <a href="https://wa.me/355699788808?text=Pershendetje%2C%20bera%20nje%20rezervim%20dhe%20dua%20te%20konfirmoj%20detajet." style="color:#4a9eff;">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom" style="border-top:1px solid rgba(255,255,255,0.08);">
+    <p>© 2026 {{ tenant.name if tenant else "Rental 13" }}. Të gjitha të drejtat e rezervuara.</p>
+    <p style="margin-top:6px;">
+      <a href="{{ url_for('terms') }}" style="color:#a0b0c8;text-decoration:none;margin-right:16px;">Terms &amp; Conditions</a>
+      <a href="{{ url_for('privacy') }}" style="color:#a0b0c8;text-decoration:none;">Privacy Policy</a>
+    </p>
+    <p style="margin-top:14px;font-size:12px;letter-spacing:0.03em;">
+      <span style="color:#3a4a60;">crafted </span>
+      <span style="color:#3a4a60;">by</span>
+      <a href="#" style="
+        display:inline-block;
+        margin-left:6px;
+        text-decoration:none;
+        font-weight:700;
+        font-size:12.5px;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        background: linear-gradient(90deg,#1a73e8,#4a9eff,#a0cfff,#1a73e8);
+        background-size:200% auto;
+        -webkit-background-clip:text;
+        -webkit-text-fill-color:transparent;
+        background-clip:text;
+        animation: bedri-shimmer 3s linear infinite;
+      ">Eri Xhamuça</a>
+    </p>
+  </div>
+</footer>
+<style>
+@keyframes bedri-shimmer {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+</style>
+
+<script src="{{ url_for('static', filename='Translations.js') }}"></script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// Hamburger menu
+(function(){
+  var burger = document.getElementById('hamburger');
+  var nav = document.getElementById('navLinks');
+  if (!burger || !nav) return;
+  burger.addEventListener('click', function(){
+    nav.classList.toggle('open');
+    burger.classList.toggle('open');
+  });
+  // Mbyll kur klikon jashtë
+  document.addEventListener('click', function(e){
+    if (!burger.contains(e.target) && !nav.contains(e.target)) {
+      nav.classList.remove('open');
+      burger.classList.remove('open');
+    }
+  });
+})();
+</script>
+<script src="{{ url_for('static', filename='main.js') }}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

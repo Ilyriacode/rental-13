@@ -1,0 +1,1019 @@
+/* ==============================================
+   MOBILE.CSS — Responsive shtesa për Eko-Rent
+   Shtohet pas skedarëve ekzistues në base.html
+   NUK PREKET asnjë skedar tjetër.
+   ============================================== */
+
+/* =====================
+   GLOBAL FIXES
+   ===================== */
+@media (max-width: 768px) {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* =====================
+   NAVBAR / HEADER
+   ===================== */
+@media (max-width: 768px) {
+  nav {
+    padding: 0 15px;
+    flex-wrap: nowrap;
+    position: relative;
+  }
+
+  /* Logo pak më i vogël */
+  .logo img {
+    height: 45px;
+  }
+
+  /* Nav-right: fshij select gjuhe + shfaq me rresht */
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    font-size: 13px;
+  }
+
+  .nav-right select {
+    display: none; /* fsheh selector gjuhe në mobile */
+  }
+
+  .nav-right a {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .user-welcome {
+    display: none; /* fsheh "Welcome, username!" në mobile */
+  }
+
+  /* Hamburger visible */
+  .hamburger {
+    display: flex;
+    order: 3;
+    margin-left: 10px;
+  }
+
+  /* Cart icon */
+  .cart-icon {
+    font-size: 18px;
+    order: 2;
+  }
+
+  /* Nav links dropdown */
+  .nav-links {
+    position: fixed;
+    top: 70px;
+    left: 0;
+    width: 100%;
+    background: #000;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 15px 20px 20px;
+    gap: 5px;
+    z-index: 999;
+    display: none;
+    border-bottom: 1px solid #222;
+  }
+
+  .nav-links.active {
+    display: flex;
+  }
+
+  .nav-links a {
+    font-size: 16px;
+    padding: 10px 0;
+    width: 100%;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .nav-links a:last-child {
+    border-bottom: none;
+  }
+}
+
+/* =====================
+   HERO SLIDER
+   ===================== */
+@media (max-width: 768px) {
+  .hero-slider {
+    height: 280px;
+  }
+
+  .slide-content {
+    padding-left: 20px;
+    padding-right: 20px;
+    max-width: 100%;
+  }
+
+  .slide-content h1 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .slide-content p {
+    font-size: 14px;
+  }
+}
+
+/* =====================
+   SERVICES SECTION (HOME)
+   ===================== */
+@media (max-width: 768px) {
+  .services-section {
+    padding: 40px 20px;
+  }
+
+  .services-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .service-card {
+    min-height: auto;
+    padding: 25px 20px;
+  }
+
+  .service-card ul li {
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+
+  .add-btn {
+    padding: 14px;
+    font-size: 15px;
+  }
+}
+
+/* =====================
+   WHY US SECTION
+   ===================== */
+@media (max-width: 768px) {
+  .why-us-section {
+    padding: 50px 20px;
+  }
+
+  .why-us-title {
+    font-size: 28px;
+  }
+
+  .why-us-subtitle {
+    font-size: 15px;
+  }
+
+  .why-us-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .why-us-card {
+    padding: 20px 15px;
+  }
+}
+
+/* =====================
+   ABOUT PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .about-hero {
+    height: 40vh;
+    min-height: 220px;
+  }
+
+  .about-hero-content h1 {
+    font-size: 28px;
+  }
+
+  .about-hero-content p {
+    font-size: 14px;
+    padding: 0 15px;
+  }
+
+  .about-section {
+    grid-template-columns: 1fr;
+    padding: 40px 20px;
+    gap: 25px;
+    text-align: center;
+  }
+
+  .about-text h2 {
+    font-size: 1.6rem;
+  }
+
+  .about-text p {
+    color: #aaa;
+  }
+}
+
+/* =====================
+   STATS
+   ===================== */
+@media (max-width: 768px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+    padding: 40px 15px;
+    gap: 15px;
+  }
+
+  .stat strong {
+    font-size: 24px;
+  }
+}
+
+/* =====================
+   CTA SECTION
+   ===================== */
+@media (max-width: 768px) {
+  .cta {
+    padding: 50px 20px;
+  }
+
+  .cta h2 {
+    font-size: 24px;
+    margin-bottom: 18px;
+  }
+
+  .cta .btn {
+    padding: 12px 28px;
+    font-size: 15px;
+  }
+}
+
+/* =====================
+   CARS PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .cars-grid {
+    grid-template-columns: 1fr;
+    padding: 15px;
+    gap: 20px;
+  }
+
+  .car-card img {
+    height: 180px;
+  }
+
+  .car-card h3 {
+    font-size: 18px;
+    margin: 15px 15px 8px;
+  }
+
+  .car-card p {
+    margin: 4px 15px;
+  }
+
+  .car-card strong {
+    margin: 12px 15px;
+    font-size: 20px;
+  }
+
+  .car-card .btn {
+    margin: 0 15px 15px;
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+
+/* =====================
+   CAR DETAIL PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .car-detail-container,
+  .car-detail,
+  .detail-container {
+    padding: 100px 15px 30px;
+    flex-direction: column;
+  }
+
+  .car-detail-image,
+  .detail-image {
+    width: 100%;
+  }
+
+  .car-detail-image img,
+  .detail-image img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  .car-detail-info,
+  .detail-info {
+    width: 100%;
+    padding: 0;
+  }
+}
+
+/* =====================
+   RESERVATION FORM
+   ===================== */
+@media (max-width: 768px) {
+  .reservation-container,
+  .reservation-form-container {
+    padding: 90px 15px 30px;
+  }
+
+  .reservation-grid,
+  .form-row {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+
+  .flatpickr-calendar {
+    width: 100% !important;
+    max-width: 100%;
+  }
+}
+
+/* =====================
+   CONTACT PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .contact-hero {
+    padding: 90px 15px 40px;
+  }
+
+  .contact-hero h1 {
+    font-size: 28px;
+  }
+
+  .contact-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .contact-map iframe {
+    height: 280px;
+  }
+
+  .contact-info {
+    padding: 20px;
+  }
+}
+
+/* =====================
+   CART PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .cart-page {
+    margin: 90px auto 40px;
+    padding: 15px;
+  }
+
+  .cart-page h1 {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .cart-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 15px;
+  }
+
+  .cart-summary {
+    padding: 20px;
+  }
+
+  .cart-summary h2 {
+    font-size: 22px;
+  }
+
+  .cart-total {
+    font-size: 22px;
+    text-align: center;
+  }
+
+  .checkout-btn {
+    font-size: 16px;
+    padding: 14px;
+  }
+}
+
+/* =====================
+   CHECKOUT / DASHBOARD
+   ===================== */
+@media (max-width: 768px) {
+  .dashboard-container,
+  .checkout-container {
+    padding: 90px 15px 30px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================
+   LOGIN / REGISTER FORMS
+   ===================== */
+@media (max-width: 500px) {
+  form {
+    margin: 90px 12px 30px;
+    padding: 25px 15px;
+    border-radius: 12px;
+  }
+
+  form h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* =====================
+   FOOTER
+   ===================== */
+@media (max-width: 768px) {
+  .footer-container {
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    padding: 0 20px 30px;
+  }
+
+  .footer-bottom {
+    font-size: 12px;
+    padding: 15px;
+  }
+
+  .footer-social a {
+    margin-bottom: 8px;
+    display: inline-block;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* =====================
+   ADMIN SIDEBAR MOBILE
+   ===================== */
+@media (max-width: 768px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: 100%;
+    padding: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .admin-sidebar h2 {
+    width: 100%;
+    margin-bottom: 10px;
+    font-size: 18px;
+  }
+
+  .admin-sidebar a {
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+
+  .admin-main {
+    padding: 20px 15px;
+  }
+
+  .admin-header {
+    padding: 18px 20px;
+    border-radius: 14px;
+  }
+
+  .admin-header h1 {
+    font-size: 22px;
+  }
+
+  .admin-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .admin-stat-card {
+    padding: 18px;
+  }
+
+  .admin-stat-card .value {
+    font-size: 26px;
+  }
+
+  .admin-actions {
+    flex-wrap: wrap;
+  }
+
+  .admin-actions .btn {
+    font-size: 13px;
+    padding: 10px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================
+   SERVICES TITLE SECTION
+   ===================== */
+@media (max-width: 768px) {
+  .services-title-section {
+    padding: 50px 20px;
+  }
+
+  .services-title {
+    font-size: 28px;
+  }
+
+  .services-subtitle {
+    font-size: 15px;
+  }
+}
+
+/* =====================
+   GENERAL SECTION PADDING
+   FIX: Seksionet pas navbar
+   ===================== */
+@media (max-width: 768px) {
+  /* Çdo faqe me padding-top duhet hapësirë për navbar-in */
+  main,
+  .page-content,
+  .page-wrapper {
+    padding-top: 70px;
+  }
+}
+
+/* =====================
+   HAMBURGER ANIMATION
+   ===================== */
+@media (max-width: 768px) {
+  .hamburger.active span:nth-child(1) {
+    transform: rotate(45deg) translate(5px, 5px);
+  }
+  .hamburger.active span:nth-child(2) {
+    opacity: 0;
+  }
+  .hamburger.active span:nth-child(3) {
+    transform: rotate(-45deg) translate(5px, -5px);
+  }
+  .hamburger span {
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    display: block;
+  }
+}
+
+/* ==============================================
+   ADMIN MOBILE — Rregullime specifike
+   ============================================== */
+
+/* =====================
+   ADMIN LOGIN PAGE
+   ===================== */
+@media (max-width: 600px) {
+  .admin-login-body {
+    padding: 20px 15px;
+  }
+
+  .admin-login-container {
+    padding: 20px 15px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-login-box {
+    width: 100%;
+    max-width: 100%;
+    padding: 30px 20px;
+    border-radius: 14px;
+  }
+
+  .admin-login-box h2 {
+    font-size: 22px;
+  }
+
+  .admin-input input {
+    font-size: 16px; /* shmang zoom automat në iOS */
+    padding: 12px;
+  }
+
+  .admin-login-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+  }
+}
+
+/* =====================
+   ADMIN LAYOUT (SIDEBAR + MAIN)
+   ===================== */
+@media (max-width: 900px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  /* Sidebar bëhet top bar horizontal */
+  .admin-sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 15px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Logo sidebar */
+  .admin-logo,
+  .admin-sidebar h2 {
+    font-size: 16px;
+    margin-bottom: 10px;
+    width: 100%;
+  }
+
+  /* Menu si rreshta horizontal */
+  .admin-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-menu li {
+    list-style: none;
+  }
+
+  .admin-menu li a,
+  .admin-menu li {
+    display: inline-block;
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    color: #c7d2fe;
+    text-decoration: none;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .admin-menu li.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff;
+  }
+
+  /* Nav brenda sidebar (admin_layout.html) */
+  .admin-sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-sidebar nav a {
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 10px;
+    margin-bottom: 0;
+  }
+
+  /* Main content */
+  .admin-main {
+    padding: 20px 15px;
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* =====================
+   ADMIN TOPBAR
+   ===================== */
+@media (max-width: 768px) {
+  .admin-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 20px;
+  }
+
+  .admin-topbar h1 {
+    font-size: 20px;
+  }
+
+  .admin-header h1 {
+    font-size: 20px;
+  }
+}
+
+/* =====================
+   ADMIN STATS CARDS
+   ===================== */
+@media (max-width: 768px) {
+  .admin-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .admin-stat-card {
+    padding: 16px;
+  }
+
+  .admin-stat-card h3 {
+    font-size: 11px;
+  }
+
+  .admin-stat-card .value,
+  .admin-stat-card p {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================
+   ADMIN ACTION BUTTONS
+   ===================== */
+@media (max-width: 768px) {
+  .admin-action-buttons,
+  .admin-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .admin-action-btn,
+  .admin-actions .btn {
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+    font-size: 14px;
+    border-radius: 10px;
+    text-decoration: none;
+    display: block;
+  }
+}
+
+/* =====================
+   ADMIN TABLES (CARS, RESERVATIONS)
+   ===================== */
+@media (max-width: 900px) {
+  /* Wrapper scroll */
+  .table-wrapper,
+  .table-container {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+  }
+
+  /* Tabela kryesore */
+  .admin-table,
+  .admin-cars-table,
+  table {
+    min-width: 700px;
+  }
+
+  /* Page header (titull + buton add) */
+  .admin-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+
+  .admin-page-header h1 {
+    font-size: 20px;
+  }
+
+  /* Page container */
+  .admin-page,
+  .page-container {
+    padding: 15px;
+    margin: 15px auto;
+  }
+}
+
+/* =====================
+   ADMIN ADD/EDIT CAR FORM
+   ===================== */
+@media (max-width: 768px) {
+  .admin-card {
+    margin: 15px;
+    padding: 20px 15px;
+    border-radius: 12px;
+  }
+
+  .admin-card h2 {
+    font-size: 20px;
+  }
+
+  .admin-form-section h3,
+  .admin-form h3 {
+    font-size: 15px;
+  }
+
+  .form-actions,
+  .admin-form-actions {
+    flex-direction: column;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .admin-btn-save,
+  .admin-btn-cancel {
+    width: 100%;
+    text-align: center;
+    padding: 13px;
+    font-size: 15px;
+  }
+
+  /* Input fields - shmang zoom në iOS */
+  .form-group input,
+  .form-group select,
+  .admin-car-form input,
+  .admin-car-form select {
+    font-size: 16px;
+  }
+}
+
+/* =====================
+   ADMIN SERVICES PAGE
+   ===================== */
+@media (max-width: 768px) {
+  .services-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    margin-top: 15px;
+  }
+
+  .service-card {
+    padding: 18px;
+  }
+}
+
+/* =====================
+   ADMIN RESERVATION DETAIL
+   ===================== */
+@media (max-width: 768px) {
+  .container.bg-white {
+    padding: 20px 15px !important;
+    margin: 10px !important;
+    border-radius: 12px;
+  }
+
+  .container h2 {
+    font-size: 20px;
+  }
+
+  /* Bootstrap table scroll */
+  .table-responsive {
+    overflow-x: auto;
+  }
+
+  .no-print button {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+/* =====================
+   ADMIN CALENDAR
+   ===================== */
+@media (max-width: 768px) {
+  .fc {
+    font-size: 12px;
+  }
+
+  .fc-toolbar {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fc-toolbar-title {
+    font-size: 16px !important;
+  }
+
+  .fc-button {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+
+  .fc-daygrid-event {
+    font-size: 10px;
+  }
+}
+
+/* ==============================================
+   ADMIN BURGER MENU
+   ============================================== */
+
+.admin-burger {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Burger butoni */
+  .admin-burger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 12px;
+    left: 15px;
+    z-index: 1100;
+    width: 42px;
+    height: 42px;
+    background: #1e293b;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  /* Overlay errësues */
+  .admin-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1050;
+  }
+  .admin-overlay.open {
+    display: block;
+  }
+
+  /* Sidebar fshihet djathtas jashtë ekranit */
+  .admin-layout {
+    flex-direction: row;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: -280px;
+    width: 260px;
+    height: 100vh;
+    z-index: 1099;
+    overflow-y: auto;
+    transition: left 0.28s ease;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 25px 18px;
+  }
+
+  .admin-sidebar.open {
+    left: 0;
+  }
+
+  /* Menu items vertikale sërish */
+  .admin-menu {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-menu li,
+  .admin-menu li a {
+    display: block;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+  }
+
+  .admin-sidebar nav {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-sidebar nav a {
+    display: block;
+    width: 100%;
+    padding: 11px 14px;
+  }
+
+  /* Main content zgjerohet full */
+  .admin-main {
+    width: 100%;
+    padding: 70px 15px 20px;
+  }
+}

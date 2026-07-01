@@ -1,0 +1,81 @@
+{% extends "admin_layout.html" %}
+{% block title %}Edito Makinën{% endblock %}
+{% block page_title %}Edito — {{ car.brand }} {{ car.model }}{% endblock %}
+{% block content %}
+
+<div class="card" style="max-width:700px;">
+  <h2>✏️ Edito Makinën</h2>
+  <form method="POST" enctype="multipart/form-data">
+    <div class="form-row">
+      <div class="form-group"><label>Marka *</label><input type="text" name="brand" value="{{ car.brand }}" required></div>
+      <div class="form-group"><label>Modeli *</label><input type="text" name="model" value="{{ car.model }}" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Viti *</label><input type="number" name="year" value="{{ car.year }}" required></div>
+      <div class="form-group"><label>Ndenjëset *</label><input type="number" name="seats" value="{{ car.seats }}" required></div>
+    </div>
+    <div class="form-group"><label>Targa</label><input type="text" name="plate" value="{{ car.plate or '' }}" placeholder="p.sh. AA 123 BB" style="text-transform:uppercase;letter-spacing:0.05em;font-family:monospace;font-size:14px;"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Transmisioni</label>
+        <select name="transmission" required>
+          <option value="Manual"    {% if car.transmission=="Manual" %}selected{% endif %}>Manual</option>
+          <option value="Automatic" {% if car.transmission=="Automatic" %}selected{% endif %}>Automatik</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Karburanti</label>
+        <select name="fuel" required>
+          <option value="Diesel"   {% if car.fuel=="Diesel" %}selected{% endif %}>Diesel</option>
+          <option value="Petrol"   {% if car.fuel=="Petrol" %}selected{% endif %}>Benzinë</option>
+          <option value="Electric" {% if car.fuel=="Electric" %}selected{% endif %}>Elektrik</option>
+          <option value="Hybrid"   {% if car.fuel=="Hybrid" %}selected{% endif %}>Hibrid</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Çmimi për Ditë (LEK)</label><input type="number" step="1" name="price_per_day" value="{{ car.price_per_day }}" required></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" name="status" value="available" {% if car.status=="available" %}checked{% endif %} style="width:auto;accent-color:var(--primary);">
+      <label style="margin:0;text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--text);">✅ E disponueshme për rezervim</label>
+    </div>
+
+    {% if car.photos %}
+    <div style="margin-bottom:14px;">
+      <div class="form-group"><label>Fotot Ekzistuese</label></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        {% for photo in car.photos.split(',') %}
+        <div style="text-align:center;">
+          <img src="{{ url_for('static', filename='images/cars/'+photo.strip()) }}" style="width:100px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">
+          <label style="display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" name="delete_photos" value="{{ photo.strip() }}"> 🗑️ Fshi
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-group"><label>Ngarko Foto të Reja</label>
+      <input type="file" name="photos" multiple accept="image/*" onchange="previewImages(event)"
+             style="padding:10px;background:var(--primary-l);border:1.5px dashed var(--primary);border-radius:9px;cursor:pointer;color:var(--primary);">
+    </div>
+    <div id="preview-container" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;"></div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">💾 Ruaj Ndryshimet</button>
+      <a href="/admin/cars" class="btn btn-secondary">Anulo</a>
+    </div>
+  </form>
+</div>
+<script>
+function previewImages(e){
+  var c=document.getElementById('preview-container'); c.innerHTML='';
+  Array.from(e.target.files).forEach(function(f){
+    var r=new FileReader(); r.onload=function(ev){
+      var d=document.createElement('div'); d.style.cssText='width:110px;';
+      var i=document.createElement('img'); i.src=ev.target.result;
+      i.style.cssText='width:100%;height:75px;object-fit:cover;border-radius:8px;border:2px solid var(--primary);';
+      d.appendChild(i); c.appendChild(d);
+    }; r.readAsDataURL(f);
+  });
+}
+</script>
+{% endblock %}

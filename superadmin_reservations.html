@@ -1,0 +1,208 @@
+{% extends "superadmin_layout.html" %}
+{% macro loc_label(s) %}{% if 'office' in (s or '').lower() %}🏢 Zyra Rental 13{% elif 'hotel' in (s or '').lower() %}🏨 Hotel{% elif 'airport' in (s or '').lower() %}✈️ Aeroport{% else %}{{ s or '—' }}{% endif %}{% endmacro %}
+
+
+{% block title %}Rezervimet{% endblock %}
+{% block page_title %}📋 Rezervimet{% endblock %}
+
+{% block head %}
+<style>
+.top-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 18px; flex-wrap: wrap; gap: 10px;
+}
+.tbl-wrap { overflow-x: auto; }
+.res-table {
+  width: 100%; border-collapse: collapse; min-width: 1100px;
+}
+.res-table thead tr {
+  background: var(--card2); border-bottom: 1px solid var(--border);
+}
+.res-table th {
+  padding: 11px 14px; text-align: left; font-size: 10px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); white-space: nowrap;
+}
+.res-table td {
+  padding: 13px 14px; border-bottom: 1px solid var(--border2);
+  font-size: 13px; color: var(--text); vertical-align: middle;
+}
+.res-table tbody tr:hover { background: rgba(255,107,0,0.03); }
+.car-thumb {
+  width: 80px; height: 54px; object-fit: cover;
+  border-radius: 7px; border: 1px solid var(--border);
+  display: block;
+}
+.no-thumb {
+  width: 80px; height: 54px; background: var(--card2);
+  border-radius: 7px; border: 1px dashed var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 18px;
+}
+.plate-tag {
+  display: inline-block; font-family: monospace;
+  background: var(--card2); border: 1px solid var(--border2);
+  color: var(--orange); padding: 2px 8px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; margin-top: 4px;
+}
+.total-val { font-weight: 800; color: var(--green); font-size: 14px; }
+.act-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ── BUTONAT E MËDHENJ ── */
+.btn-view {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 18px; border-radius: 8px;
+  background: rgba(255,107,0,0.15); border: 1px solid rgba(255,107,0,0.4);
+  color: var(--orange); font-size: 13px; font-weight: 700;
+  text-decoration: none; transition: all .15s; white-space: nowrap;
+}
+.btn-view:hover { background: rgba(255,107,0,0.25); color: #fff; }
+
+.btn-contract {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 18px; border-radius: 8px;
+  background: rgba(77,184,255,0.12); border: 1px solid rgba(77,184,255,0.35);
+  color: var(--blue); font-size: 13px; font-weight: 700;
+  text-decoration: none; transition: all .15s; white-space: nowrap;
+}
+.btn-contract:hover { background: rgba(77,184,255,0.22); color: #fff; }
+
+.btn-del {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 16px; border-radius: 8px;
+  background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.35);
+  color: var(--red); font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+  font-family: inherit;
+}
+.btn-del:hover { background: rgba(255,77,109,0.22); color: #fff; }
+
+.csv-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 8px;
+  background: rgba(0,229,160,0.12); border: 1px solid rgba(0,229,160,0.3);
+  color: var(--green); font-size: 13px; font-weight: 700;
+  text-decoration: none; transition: all .15s;
+}
+.csv-btn:hover { background: rgba(0,229,160,0.2); }
+
+.count-badge {
+  background: var(--card2); border: 1px solid var(--border2);
+  color: var(--muted); padding: 8px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+}
+.count-badge strong { color: var(--orange); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set paid_cnt = reservations|selectattr('status','equalto','paid')|list|length %}
+{% set cash_cnt = reservations|selectattr('status','equalto','cash')|list|length %}
+{% set rev = namespace(v=0) %}
+{% for r in reservations %}{% if r.total_price and r.status in ('paid','cash') %}{% set rev.v = rev.v + r.total_price|float %}{% endif %}{% endfor %}
+
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);">
+    <span style="font-size:1.4rem;font-weight:800;color:var(--text);">{{ reservations|length }}</span> Gjithsej
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);">
+    <span style="font-size:1.4rem;font-weight:800;color:var(--green);">{{ paid_cnt }}</span> ✓ Paguar
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);">
+    <span style="font-size:1.4rem;font-weight:800;color:var(--orange);">{{ cash_cnt }}</span> 💵 Cash
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);">
+    <span style="font-size:1.4rem;font-weight:800;color:var(--green);">{{ rev.v|int }}</span> LEK Të Ardhura
+  </div>
+</div>
+
+<div class="top-bar">
+  <span class="count-badge">Gjithsej: <strong>{{ reservations|length }}</strong> rezervime</span>
+  <a href="/superadmin/reservations/export-csv" class="csv-btn">📊 Export CSV</a>
+      <a href="/superadmin/reservations/import" style="display:inline-flex;align-items:center;gap:8px;
+        padding:10px 20px;border-radius:8px;background:rgba(0,229,160,0.12);border:1px solid rgba(0,229,160,0.3);
+        color:var(--green);font-size:13px;font-weight:700;text-decoration:none;transition:all .15s;">
+        📥 Import CSV/Excel
+      </a>
+</div>
+
+<div class="sa-card">
+  <div class="tbl-wrap">
+    <table class="res-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Foto</th>
+          <th>Makina / Targa</th>
+          <th>Klienti</th>
+          <th>Email</th>
+          <th>Telefon</th>
+          <th>Patentë</th>
+          <th>Nga</th>
+          <th>Deri</th>
+          <th>Totali</th>
+          <th>Statusi</th>
+          <th>Veprime</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations %}
+        <tr>
+          <td style="color:var(--muted);font-size:12px;">{{ r.id }}</td>
+
+          <td>
+            {% if r.photos %}
+              {% set p = r.photos.split(',')[0] %}
+              <img src="{{ url_for('static', filename='images/cars/' + p.strip()) }}" class="car-thumb">
+            {% else %}
+              <div class="no-thumb">🚗</div>
+            {% endif %}
+          </td>
+
+          <td>
+            <strong>{{ r.brand }} {{ r.model }}</strong>
+            {% if r.plate %}<br><span class="plate-tag">{{ r.plate }}</span>{% endif %}
+            {% if r.is_seasonal %}<br><span style="display:inline-block;margin-top:4px;background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;">☀️ Çmim Sezonal</span>{% endif %}
+          </td>
+
+          <td><strong>{{ r.first_name }} {{ r.last_name }}</strong></td>
+          <td style="color:var(--muted);font-size:12px;">{{ r.email or '—' }}</td>
+          <td style="font-family:monospace;font-size:12px;">{{ r.phone or '—' }}</td>
+          <td style="font-family:monospace;font-size:12px;">{{ r.license_number or '—' }}</td>
+          <td>{{ r.start_date }}</td>
+          <td>{{ r.end_date }}</td>
+          <td><span class="total-val">{{ r.total_price|int if r.total_price else '—' }} LEK</span></td>
+
+          <td>
+            {% if r.status == 'paid' %}
+              <span class="badge b-paid">✓ Paguar</span>
+            {% elif r.status == 'cash' %}
+              <span class="badge" style="background:rgba(255,107,0,.12);color:var(--orange);border:1px solid rgba(255,107,0,.3);">💵 Cash</span>
+            {% else %}
+              <span class="badge b-pending">{{ r.status }}</span>
+            {% endif %}
+          </td>
+
+          <td>
+            <div class="act-group">
+              <a href="/superadmin/reservation/{{ r.id }}" class="btn-view">👁 Shiko</a>
+              <a href="{{ url_for('superadmin_contract_view', reservation_id=r.id) }}" class="btn-contract">📄 Kontrata</a>
+              <form method="POST" action="{{ url_for('superadmin_delete_reservation', id=r.id) }}"
+                    onsubmit="return confirm('Fshi rezervimin #{{ r.id }}?')" style="margin:0;">
+                <button type="submit" class="btn-del">🗑 Fshi</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}

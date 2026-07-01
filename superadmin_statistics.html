@@ -1,0 +1,94 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Statistika{% endblock %}
+{% block page_title %}📈 Statistika të Avancuara{% endblock %}
+{% block head %}
+<style>
+@media(max-width:600px){
+  .sa-table-wrap{overflow-x:auto;}
+  .sa-table{min-width:480px;}
+  .sa-form-row{grid-template-columns:1fr!important;}
+}
+</style>
+<style>
+.stat-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.sum-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.sum-val{font-size:30px;font-weight:700;margin-bottom:4px}
+.sum-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="stat-summary">
+  <div class="sum-card"><div class="sum-val" style="color:var(--green)">{{ (grand_total|float)|int }} LEK</div><div class="sum-lbl">Të Ardhura Totale</div></div>
+  <div class="sum-card"><div class="sum-val" style="color:var(--orange)">{{ grand_bookings }}</div><div class="sum-lbl">Rezervime Totale</div></div>
+  <div class="sum-card"><div class="sum-val" style="color:var(--blue)">{{ (avg_value|float)|int }} LEK</div><div class="sum-lbl">Mesatare / Rezervim</div></div>
+</div>
+
+<div class="sa-grid-2">
+  <div class="sa-card">
+    <div class="sa-card-title">📊 Të Ardhura 12 Muaj</div>
+    <div class="chart-box"><canvas id="revChart"></canvas></div>
+  </div>
+  <div class="sa-card">
+    <div class="sa-card-title">📋 Statusi i Rezervimeve</div>
+    <div class="chart-box"><canvas id="statusChart"></canvas></div>
+  </div>
+</div>
+
+<div class="sa-grid-2">
+  <div class="sa-card">
+    <div class="sa-card-title">🏆 Makinat Më Të Kërkuara</div>
+    <div class="chart-box"><canvas id="carsChart"></canvas></div>
+  </div>
+  <div class="sa-card">
+    <div class="sa-card-title">📅 Muajt Më Të Ngarkuar</div>
+    <div class="chart-box"><canvas id="busiestChart"></canvas></div>
+  </div>
+</div>
+
+<div class="sa-card">
+  <div class="sa-card-title">🚗 Detajet e Makinave</div>
+  <div class="sa-table-wrap">
+    <table class="sa-table">
+      <thead><tr><th>Makina</th><th>Rezervime</th><th>Të Ardhura</th><th>Mesatare</th><th>Performance</th></tr></thead>
+      <tbody>
+      {% for car in top_cars %}
+      <tr>
+        <td><strong style="color:#fff">{{ car.brand }} {{ car.model }}</strong></td>
+        <td style="color:var(--blue);font-weight:700">{{ car.bookings }}</td>
+        <td style="color:var(--green);font-weight:700">{{ (car.revenue|float)|int }} LEK</td>
+        <td style="color:var(--muted)">{{ (car.revenue|float / car.bookings)|int if car.bookings > 0 else 0 }} LEK</td>
+        <td style="width:120px">
+          <div style="height:6px;background:var(--border2);border-radius:6px;overflow:hidden">
+            <div style="height:100%;width:{{ [(car.bookings / (top_cars[0].bookings or 1) * 100)|int, 100]|min }}%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:6px"></div>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Nuk ka të dhëna</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const monthly = {{ monthly|tojson }};
+const topCars = {{ top_cars|tojson }};
+const statusData = {{ status_breakdown|tojson }};
+const busiest = {{ busiest_months|tojson }};
+
+new Chart(document.getElementById('revChart'),{type:'line',data:{labels:monthly.map(d=>d.month),datasets:[{label:'LEK',data:monthly.map(d=>parseFloat(d.revenue)||0),borderColor:'#FF6B00',backgroundColor:'rgba(255,107,0,0.08)',borderWidth:2,fill:true,tension:0.4,pointBackgroundColor:'#FF6B00',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466',callback:v=>v+' LEK'}}}}});
+
+const sColors={pending:'#ffd93d',confirmed:'#4db8ff',paid:'#00e5a0',cancelled:'#ff4d6d'};
+new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{labels:statusData.map(s=>s.status),datasets:[{data:statusData.map(s=>s.cnt),backgroundColor:statusData.map(s=>sColors[s.status]||'#3d4466'),borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#3d4466',font:{size:11},padding:12}}}}});
+
+new Chart(document.getElementById('carsChart'),{type:'bar',data:{labels:topCars.map(c=>c.brand+' '+c.model),datasets:[{label:'Rezervime',data:topCars.map(c=>c.bookings),backgroundColor:['#FF6B00','#4db8ff','#00e5a0','#ffd93d','#a78bfa'],borderRadius:6,borderWidth:0}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466'}},y:{grid:{display:false},ticks:{color:'#c8d4e8',font:{size:12}}}}}});
+
+new Chart(document.getElementById('busiestChart'),{type:'bar',data:{labels:busiest.map(d=>d.month_name),datasets:[{label:'Rezervime',data:busiest.map(d=>d.bookings),backgroundColor:'rgba(77,184,255,0.7)',borderColor:'#4db8ff',borderRadius:6,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466'}}}}});
+</script>
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Ekorent-auto - Contact{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── White background ── */
+  body {
+    background: #ffffff !important;
+  }
+
+  /* ── Contact Hero ── */
+  .contact-hero {
+    padding: 100px 32px 60px;
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #ffffff;
+  }
+  .contact-hero h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .contact-hero > p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin-bottom: 40px;
+  }
+
+  /* ── Grid ── */
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  /* ── Map ── */
+  .contact-map iframe {
+    width: 100%;
+    height: 420px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: block;
+  }
+
+  /* ── Info ── */
+  .contact-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .info-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 1rem;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ── WhatsApp button ── */
+  .call-btn {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 13px 24px;
+    border-radius: 12px;
+    text-decoration: none;
+    text-align: center;
+    transition: background 0.2s, transform 0.15s;
+    box-shadow: 0 4px 16px rgba(26,115,232,0.18);
+  }
+  .call-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+  }
+
+  /* ── Contact Form ── */
+  .contact-form {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 22px;
+    margin-top: 4px;
+    box-shadow: var(--shadow);
+  }
+  .contact-form h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+  .contact-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .contact-form input,
+  .contact-form textarea {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.97rem;
+    color: var(--text);
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .contact-form input:focus,
+  .contact-form textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.10);
+  }
+  .contact-form textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+  .contact-form button {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 20px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    box-shadow: 0 4px 16px rgba(26,115,232,0.18);
+  }
+  .contact-form button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .contact-hero {
+      padding: 80px 16px 40px;
+    }
+    .contact-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .contact-map iframe {
+      height: 260px;
+    }
+    .call-btn {
+      display: block;
+      text-align: center;
+    }
+    .contact-form input,
+    .contact-form textarea,
+    .contact-form button {
+      font-size: 16px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="contact-hero">
+  <h1 data-i18n="contact.title">Na Kontaktoni</h1>
+  <p data-i18n="contact.sub">Jemi këtu për t'ju ndihmuar të rezervoni makinën perfekte</p>
+
+  <div class="contact-grid">
+    <div class="contact-map">
+      <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2997.039077266897!2d19.48795287552974!3d41.30801350091572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x134fd99af8d7db2b%3A0xfeec1d737e52d79d!2sRENTAL%2013%20CAR%20-%20RENT!5e0!3m2!1sen!2s!4v1774107706734!5m2!1sen!2s" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+
+    <div class="contact-info">
+      <div class="info-item">📍 Durrës Plazh, Albania</div>
+      <div class="info-item">📞 +355 69 364 0568</div>
+      <div class="info-item">✉️ <a href="mailto:gertipn@live.com" style="color:var(--primary);">gertipn@live.com</a></div>
+
+      <a href="https://wa.me/355693640568" class="call-btn" target="_blank" data-i18n="contact.whatsapp">
+        💬 Bisedo në WhatsApp
+      </a>
+
+      <div class="contact-form">
+        <h3 data-i18n="contact.send">Dërgoni një mesazh</h3>
+        <form>
+          <input type="text"  placeholder="Emri juaj"          data-i18n="contact.name"    data-i18n-target="placeholder" required>
+          <input type="email" placeholder="Email-i juaj"       data-i18n="contact.email"   data-i18n-target="placeholder" required>
+          <input type="tel"   placeholder="Numri i telefonit"  data-i18n="contact.phone"   data-i18n-target="placeholder">
+          <textarea           placeholder="Mesazhi juaj"       data-i18n="contact.message" data-i18n-target="placeholder"></textarea>
+          <button type="submit" data-i18n="contact.btn">Dërgo Mesazhin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,360 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Harta Pickup/Dropoff{% endblock %}
+{% block page_title %}📍 Harta — Pickup & Dropoff{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  .maps-wrap { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+  #map { height: 580px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+
+  /* Override leaflet for dark theme */
+  .leaflet-container { background: #1a1d2e; }
+  .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+  .leaflet-control-zoom a { background: var(--card) !important; color: var(--text) !important; border-color: var(--border) !important; }
+  .leaflet-control-zoom a:hover { background: var(--orange) !important; color: #fff !important; }
+  .leaflet-popup-content-wrapper { background: var(--card); border: 1px solid var(--border2); border-radius: 10px; color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .leaflet-popup-tip { background: var(--card); }
+  .leaflet-popup-close-button { color: var(--muted) !important; }
+
+  /* Sidebar */
+  .map-sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; }
+
+  .res-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .res-item { background: var(--card2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all .15s; border-left: 3px solid transparent; }
+  .res-item:hover { border-left-color: var(--orange); background: rgba(255,107,0,0.06); }
+  .res-item.active { border-left-color: var(--orange); background: rgba(255,107,0,0.1); }
+  .res-item-car { font-size: 12px; font-weight: 700; color: #fff; }
+  .res-item-client { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .res-item-loc { font-size: 11px; color: var(--blue); margin-top: 3px; }
+
+  /* Location editor */
+  .loc-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--card2); border: 1px solid var(--border2); border-radius: 8px; margin-bottom: 6px; }
+  .loc-item-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .loc-item-coords { font-size: 10px; color: var(--muted); font-family: monospace; margin-top: 2px; }
+  .loc-has-coords { color: var(--green); }
+  .loc-no-coords  { color: var(--red); }
+
+  /* Popup content */
+  .lf-popup h4 { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .lf-popup-row { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .lf-popup-row strong { color: var(--text); }
+  .lf-line { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .lf-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Stats */
+  .map-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .map-stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 12px; color: var(--muted); }
+  .map-stat strong { display: block; font-size: 20px; font-weight: 700; color: #fff; }
+
+  /* Legend */
+  .map-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font-size: 11px; color: var(--muted); }
+  .leg { display: flex; align-items: center; gap: 5px; }
+  .leg-d { width: 10px; height: 10px; border-radius: 50%; }
+
+  @media (max-width: 860px) {
+    .maps-wrap { grid-template-columns: 1fr; }
+    .map-sidebar { position: static; max-height: none; }
+    #map { height: 400px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- STATS -->
+<div class="map-stats">
+  <div class="map-stat"><strong>{{ total }}</strong> Rezervime Totale</div>
+  <div class="map-stat"><strong style="color:var(--green)">{{ active_today }}</strong> Aktive Sot</div>
+  <div class="map-stat"><strong style="color:var(--blue)">{{ locations|length }}</strong> Lokacione</div>
+</div>
+
+<div class="maps-wrap">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="map-sidebar">
+
+    <!-- Reservation list -->
+    <div class="sa-card" style="padding:16px">
+      <div class="sa-card-title">📋 Rezervimet ({{ reservations|length }})</div>
+      <input type="text" id="res-search" placeholder="🔍 Kërko..." oninput="filterRes()"
+        style="width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:7px 10px;border-radius:6px;font-size:12px;margin-bottom:10px">
+      <div class="res-list" id="res-list">
+        {% for r in reservations %}
+        <div class="res-item" id="ri-{{ r.id }}"
+             data-name="{{ r.first_name }} {{ r.last_name }} {{ r.brand }} {{ r.model }}"
+             data-pickup="{{ r.pickup_location or '' }}"
+             data-dropoff="{{ r.dropoff_location or '' }}"
+             data-lat-p="" data-lng-p=""
+             data-lat-d="" data-lng-d=""
+             onclick="focusReservation({{ r.id }})">
+          <div class="res-item-car">🚗 {{ r.brand }} {{ r.model }}</div>
+          <div class="res-item-client">👤 {{ r.first_name }} {{ r.last_name }}</div>
+          <div class="res-item-loc">
+            📍 {{ r.pickup_location or '—' }} → {{ r.dropoff_location or '—' }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Location coords editor -->
+    <div class="sa-card" style="padding:16px">
+      <div class="sa-card-title">⚙️ Koordinatat e Lokacioneve</div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Klik mbi hartë → kopjo koordinatat → ruaj</p>
+
+      <div id="click-coords" style="background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:8px 10px;font-family:monospace;font-size:12px;color:var(--blue);margin-bottom:10px;display:none">
+        Klik mbi hartë për koordinata...
+      </div>
+
+      {% for loc in locations %}
+      <div class="loc-item">
+        <div>
+          <div class="loc-item-name">{{ loc.name }}</div>
+          <div class="loc-item-coords">
+            {% if loc.lat and loc.lng %}
+              <span class="loc-has-coords">✅ {{ loc.lat }}, {{ loc.lng }}</span>
+            {% else %}
+              <span class="loc-no-coords">❌ Pa koordinata</span>
+            {% endif %}
+          </div>
+        </div>
+        <button class="sa-btn btn-ghost btn-sm"
+          onclick="openLocEdit({{ loc.id }}, '{{ loc.name }}', {{ loc.lat or 'null' }}, {{ loc.lng or 'null' }})">
+          ✏️
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <!-- RIGHT MAP -->
+  <div>
+    <div class="map-legend">
+      <div class="leg"><div class="leg-d" style="background:#00e5a0"></div> Pickup</div>
+      <div class="leg"><div class="leg-d" style="background:#FF6B00"></div> Dropoff</div>
+      <div class="leg"><div class="leg-d" style="background:#4db8ff"></div> Lokacione</div>
+    </div>
+    <div id="map"></div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">
+      💡 Klik mbi hartë për të marrë koordinata. Klik mbi marker për detaje.
+    </div>
+  </div>
+</div>
+
+<!-- LOCATION EDIT MODAL -->
+<div id="loc-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:26px;max-width:380px;width:90%">
+    <h3 style="color:#fff;font-size:15px;margin-bottom:16px">📍 Edito Koordinatat</h3>
+    <form method="POST" action="/superadmin/maps/update-location">
+      <input type="hidden" name="location_id" id="edit-loc-id">
+      <input type="hidden" name="name" id="edit-loc-name-h">
+      <div style="margin-bottom:12px">
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px">Lokacioni</label>
+        <div id="edit-loc-name" style="font-size:14px;font-weight:700;color:#fff"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:5px">Latitude</label>
+          <input type="number" name="lat" id="edit-lat" step="0.0000001" placeholder="41.3251"
+            style="width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:6px;font-size:13px">
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:5px">Longitude</label>
+          <input type="number" name="lng" id="edit-lng" step="0.0000001" placeholder="19.4413"
+            style="width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:6px;font-size:13px">
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:14px">💡 Klik mbi hartë për të marrë koordinatat automatikisht</p>
+      <div style="display:flex;gap:8px">
+        <button type="submit" class="sa-btn btn-orange">💾 Ruaj</button>
+        <button type="button" class="sa-btn btn-ghost" onclick="closeLocEdit()">Anulo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ── DEFAULT LOCATIONS (Durrës area) ──
+const DEFAULT_LOCS = {
+  'office':  { lat: 41.3251, lng: 19.4413, name: 'Zyra Rental13' },
+  'port':    { lat: 41.3198, lng: 19.4452, name: 'Porti Durrës' },
+  'hotel':   { lat: 41.3270, lng: 19.4390, name: 'Hotel' },
+  'airport': { lat: 41.4147, lng: 19.7206, name: 'Aeroporti Tiranës' },
+};
+
+// ── LOCATIONS FROM DB ──
+const dbLocations = {{ locations | tojson }};
+
+// ── RESERVATIONS ──
+const reservations = {{ reservations | tojson }};
+
+// ── MAP INIT ──
+const map = L.map('map', { center: [41.325, 19.441], zoom: 13 });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap',
+  maxZoom: 19
+}).addTo(map);
+
+// ── MARKERS ──
+const pickupIcon = L.divIcon({
+  html: '<div style="background:#00e5a0;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>',
+  iconSize: [14,14], iconAnchor: [7,7], className: ''
+});
+const dropoffIcon = L.divIcon({
+  html: '<div style="background:#FF6B00;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>',
+  iconSize: [14,14], iconAnchor: [7,7], className: ''
+});
+const locIcon = L.divIcon({
+  html: '<div style="background:#4db8ff;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)"></div>',
+  iconSize: [16,16], iconAnchor: [8,8], className: ''
+});
+
+// ── ADD LOCATION MARKERS ──
+const locMarkers = {};
+function getLocCoords(slug, name) {
+  // Check DB first
+  for (const loc of dbLocations) {
+    if ((loc.slug === slug || loc.name === name) && loc.lat && loc.lng) {
+      return { lat: parseFloat(loc.lat), lng: parseFloat(loc.lng), name: loc.name };
+    }
+  }
+  // Fallback to defaults
+  if (DEFAULT_LOCS[slug]) return DEFAULT_LOCS[slug];
+  // Try name match
+  const key = (name||'').toLowerCase().replace(/\s+/g,'');
+  for (const [k, v] of Object.entries(DEFAULT_LOCS)) {
+    if (key.includes(k)) return v;
+  }
+  return null;
+}
+
+// Add DB location markers
+for (const loc of dbLocations) {
+  if (loc.lat && loc.lng) {
+    const m = L.marker([loc.lat, loc.lng], { icon: locIcon })
+      .addTo(map)
+      .bindPopup(`<div class="lf-popup"><h4>📍 ${loc.name}</h4><div class="lf-popup-row">Pickup fee: <strong>€${loc.pickup_fee||0}</strong></div><div class="lf-popup-row">Dropoff fee: <strong>€${loc.dropoff_fee||0}</strong></div></div>`);
+    locMarkers[loc.id] = m;
+  }
+}
+
+// Add default location markers if not in DB
+for (const [slug, info] of Object.entries(DEFAULT_LOCS)) {
+  const inDb = dbLocations.some(l => l.slug === slug && l.lat);
+  if (!inDb) {
+    L.marker([info.lat, info.lng], { icon: locIcon })
+      .addTo(map)
+      .bindPopup(`<div class="lf-popup"><h4>📍 ${info.name}</h4><div class="lf-popup-row" style="color:#ffd93d">⚠️ Koordinata default</div></div>`);
+  }
+}
+
+// ── RESERVATION MARKERS ──
+const resMarkers = {};
+for (const r of reservations) {
+  const markers = [];
+  const pCoords = getLocCoords(
+    (r.pickup_location||'').toLowerCase().replace(/\s+/g,'_'),
+    r.pickup_location
+  );
+  const dCoords = getLocCoords(
+    (r.dropoff_location||'').toLowerCase().replace(/\s+/g,'_'),
+    r.dropoff_location
+  );
+
+  if (pCoords) {
+    const m = L.marker([pCoords.lat, pCoords.lng], { icon: pickupIcon })
+      .addTo(map)
+      .bindPopup(`<div class="lf-popup">
+        <h4>🟢 Pickup — ${r.brand} ${r.model}</h4>
+        <div class="lf-popup-row">👤 <strong>${r.first_name} ${r.last_name}</strong></div>
+        <div class="lf-popup-row">📅 ${r.start_date} → ${r.end_date}</div>
+        <div class="lf-popup-row">📍 ${r.pickup_location||'—'}</div>
+        ${r.pickup_time ? `<div class="lf-popup-row">🕐 ${r.pickup_time}</div>` : ''}
+      </div>`);
+    markers.push(m);
+  }
+  if (dCoords) {
+    // Slightly offset if same as pickup
+    const offset = (pCoords && dCoords && pCoords.lat===dCoords.lat) ? 0.001 : 0;
+    const m = L.marker([dCoords.lat + offset, dCoords.lng + offset], { icon: dropoffIcon })
+      .addTo(map)
+      .bindPopup(`<div class="lf-popup">
+        <h4>🔴 Dropoff — ${r.brand} ${r.model}</h4>
+        <div class="lf-popup-row">👤 <strong>${r.first_name} ${r.last_name}</strong></div>
+        <div class="lf-popup-row">📅 ${r.start_date} → ${r.end_date}</div>
+        <div class="lf-popup-row">📍 ${r.dropoff_location||'—'}</div>
+        ${r.dropoff_time ? `<div class="lf-popup-row">🕐 ${r.dropoff_time}</div>` : ''}
+      </div>`);
+    markers.push(m);
+  }
+  // Draw line between pickup and dropoff
+  if (pCoords && dCoords && !(pCoords.lat===dCoords.lat && pCoords.lng===dCoords.lng)) {
+    L.polyline([[pCoords.lat, pCoords.lng], [dCoords.lat, dCoords.lng]], {
+      color: '#4db8ff', weight: 1.5, opacity: 0.4, dashArray: '5,5'
+    }).addTo(map);
+  }
+  resMarkers[r.id] = markers;
+}
+
+// ── FOCUS ON RESERVATION ──
+let activeRes = null;
+function focusReservation(id) {
+  document.querySelectorAll('.res-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('ri-' + id);
+  if (el) el.classList.add('active');
+
+  const markers = resMarkers[id];
+  if (markers && markers.length > 0) {
+    const group = L.featureGroup(markers);
+    map.flyToBounds(group.getBounds().pad(0.5), { duration: 0.8 });
+    setTimeout(() => markers[0].openPopup(), 900);
+  }
+  activeRes = id;
+}
+
+// ── CLICK ON MAP → GET COORDS ──
+let editingLoc = false;
+map.on('click', function(e) {
+  const lat = e.latlng.lat.toFixed(6);
+  const lng = e.latlng.lng.toFixed(6);
+  const el = document.getElementById('click-coords');
+  el.style.display = '';
+  el.textContent = `📍 ${lat}, ${lng} (klikuar)`;
+  if (editingLoc) {
+    document.getElementById('edit-lat').value = lat;
+    document.getElementById('edit-lng').value = lng;
+  }
+});
+
+// ── LOCATION EDITOR ──
+function openLocEdit(id, name, lat, lng) {
+  editingLoc = true;
+  document.getElementById('edit-loc-id').value   = id;
+  document.getElementById('edit-loc-name-h').value = name;
+  document.getElementById('edit-loc-name').textContent = name;
+  document.getElementById('edit-lat').value = lat || '';
+  document.getElementById('edit-lng').value = lng || '';
+  document.getElementById('click-coords').style.display = '';
+  document.getElementById('click-coords').textContent = '📍 Klik mbi hartë për koordinata...';
+  document.getElementById('loc-modal').style.display = 'flex';
+}
+function closeLocEdit() {
+  editingLoc = false;
+  document.getElementById('loc-modal').style.display = 'none';
+}
+document.getElementById('loc-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeLocEdit();
+});
+
+// ── FILTER RESERVATIONS ──
+function filterRes() {
+  const q = document.getElementById('res-search').value.toLowerCase();
+  document.querySelectorAll('.res-item').forEach(el => {
+    el.style.display = el.dataset.name.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

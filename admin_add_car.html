@@ -1,0 +1,65 @@
+{% extends "admin_layout.html" %}
+{% block title %}Shto Makinë{% endblock %}
+{% block page_title %}Shto Makinë{% endblock %}
+{% block content %}
+
+<div class="card" style="max-width:700px;">
+  <h2>🚗 Makina e Re</h2>
+  <form method="POST" enctype="multipart/form-data">
+    <div style="margin-bottom:6px;margin-top:2px;" class="section-label" style="margin-top:0;">Informacioni Bazë</div>
+    <div class="form-row">
+      <div class="form-group"><label>Marka *</label><input type="text" name="brand" placeholder="p.sh. BMW" required></div>
+      <div class="form-group"><label>Modeli *</label><input type="text" name="model" placeholder="p.sh. X5" required></div>
+    </div>
+    <div class="form-group"><label>Viti *</label><input type="number" name="year" placeholder="2022" required></div>
+    <div class="form-group"><label>Targa</label><input type="text" name="plate" placeholder="p.sh. AA 123 BB" style="text-transform:uppercase;letter-spacing:0.05em;font-family:monospace;font-size:14px;"></div>
+
+    <div class="form-row" style="margin-top:8px;">
+      <div class="form-group"><label>Transmisioni</label>
+        <select name="transmission" required>
+          <option value="">-- Zgjidh --</option>
+          <option value="manual">Manual</option>
+          <option value="automatic">Automatik</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Karburanti</label>
+        <select name="fuel" required>
+          <option value="">-- Zgjidh --</option>
+          <option value="petrol">Benzinë</option>
+          <option value="diesel">Diesel</option>
+          <option value="electric">Elektrik</option>
+          <option value="hybrid">Hibrid</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Ndenjëset *</label><input type="number" name="seats" placeholder="5" required></div>
+
+    <div class="form-group" style="margin-top:8px;"><label>Çmimi për Ditë (LEK) *</label><input type="number" step="1" name="price_per_day" placeholder="8000" required></div>
+
+    <div class="form-group"><label>Ngarko Foto</label>
+      <input type="file" name="photos" multiple accept="image/*" onchange="previewImages(event)"
+             style="padding:10px;background:var(--primary-l);border:1.5px dashed var(--primary);border-radius:9px;cursor:pointer;color:var(--primary);">
+    </div>
+    <div id="preview-container" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;"></div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-success">💾 Ruaj Makinën</button>
+      <a href="{{ url_for('admin_cars') }}" class="btn btn-secondary">Anulo</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function previewImages(e){
+  var c=document.getElementById('preview-container'); c.innerHTML='';
+  Array.from(e.target.files).forEach(function(f){
+    var r=new FileReader(); r.onload=function(ev){
+      var d=document.createElement('div'); d.style.cssText='width:110px;';
+      var i=document.createElement('img'); i.src=ev.target.result;
+      i.style.cssText='width:100%;height:75px;object-fit:cover;border-radius:8px;border:2px solid var(--primary);';
+      d.appendChild(i); c.appendChild(d);
+    }; r.readAsDataURL(f);
+  });
+}
+</script>
+{% endblock %}

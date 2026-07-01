@@ -1,0 +1,706 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — {{ tenant.name if tenant else "EkoRent" }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+
+:root {
+    --bg:       #f4f7fb;
+    --surf:     #ffffff;
+    --surf2:    #fafbff;
+    --brd:      #dde3ef;
+    --brd2:     #c5d0e6;
+    --txt:      #1a1a2e;
+    --muted:    #5a6070;
+    --faint:    #a0aab8;
+    --green:    #16a34a;
+    --amber:    #d97706;
+    --red:      #dc2626;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+}
+
+body { background: var(--bg) !important; font-family: var(--mono); color: var(--txt) !important; min-height: 100vh; }
+
+.chk { max-width: 840px; margin: 0 auto; padding: 110px 24px 80px; }
+
+/* BACK */
+.back-link {
+    display: inline-flex; align-items: center; gap: 7px;
+    color: var(--primary); text-decoration: none;
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 36px; opacity: .75; transition: opacity .2s, gap .2s;
+}
+.back-link:hover { opacity: 1; gap: 11px; }
+.back-link::before { content: '←'; }
+
+/* HEADER */
+.hdr { display: flex; align-items: center; gap: 18px; margin-bottom: 32px; padding-bottom: 28px; border-bottom: 1px solid var(--brd); }
+.car-thumb { width: 88px; height: 60px; border-radius: 12px; object-fit: cover; border: 1px solid var(--brd); flex-shrink: 0; }
+.car-ph { width: 88px; height: 60px; border-radius: 12px; background: #e8f1ff; border: 1px solid var(--brd); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.car-ph svg { width: 28px; height: 28px; stroke: var(--primary); fill: none; stroke-width: 1.5; }
+.hdr-t { flex: 1; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--primary); display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.eyebrow::before { content: '>'; font-weight: 800; }
+.hdr-title { font-family: var(--sans); font-size: 23px; font-weight: 800; color: var(--txt); letter-spacing: -.4px; margin-bottom: 2px; }
+.hdr-sub { font-size: 12px; color: var(--muted); }
+
+/* CARD */
+.card { background: var(--surf); border: 1px solid var(--brd); border-radius: 16px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(26,115,232,.05); }
+.card-h { display: flex; align-items: center; gap: 10px; padding: 13px 22px; background: var(--surf2); border-bottom: 1px solid var(--brd); }
+.ci { width: 30px; height: 30px; border-radius: 8px; background: #e8f1ff; border: 1px solid rgba(26,115,232,.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ci svg { width: 14px; height: 14px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cl { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+.cl::before { content: '$'; font-size: 13px; }
+
+/* ROW */
+.row { display: flex; justify-content: space-between; align-items: center; padding: 11px 22px; border-bottom: 1px solid var(--brd); font-size: 13px; gap: 12px; }
+.row:last-child { border-bottom: none; }
+.rk { color: var(--muted); font-weight: 400; flex-shrink: 0; display: flex; align-items: center; gap: 7px; }
+.rk::before { content: '—'; color: var(--brd2); font-size: 10px; }
+.rv { color: var(--txt); font-weight: 600; text-align: right; font-family: var(--mono); }
+.rv.blue  { color: var(--primary); }
+.rv.green { color: var(--green); font-weight: 700; }
+
+/* LOCATION ROW */
+.loc-row { display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-bottom: 1px solid var(--brd); font-size: 13px; }
+.loc-row:last-child { border-bottom: none; }
+.loc-lbl { flex-shrink: 0; min-width: 80px; }
+.loc-name { flex: 1; color: var(--txt); font-weight: 500; }
+.loc-fee { font-weight: 700; white-space: nowrap; }
+.loc-fee.free { color: var(--green); }
+.loc-fee.paid { color: var(--primary); }
+
+/* BADGE */
+.bdg { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; font-family: var(--mono); }
+.bdg-blue  { background: rgba(26,115,232,.1);  border: 1px solid rgba(26,115,232,.25); color: var(--primary); }
+.bdg-green { background: rgba(22,163,74,.08);  border: 1px solid rgba(22,163,74,.25);  color: var(--green); }
+.bdg-fix   { background: rgba(26,115,232,.08); border: 1px solid rgba(26,115,232,.2);  color: var(--primary); font-size: 8px; margin-left: 5px; vertical-align: middle; }
+
+/* SVC ROW */
+.svc-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 13px 22px; border-bottom: 1px solid var(--brd); gap: 12px; }
+.svc-row:last-child { border-bottom: none; }
+.svc-n { font-size: 13px; font-weight: 600; color: var(--txt); display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.svc-n::before { content: '●'; font-size: 6px; color: var(--primary); flex-shrink: 0; }
+.svc-s { font-size: 11px; color: var(--muted); padding-left: 13px; }
+.svc-p { font-size: 13px; font-weight: 700; color: var(--green); white-space: nowrap; font-family: var(--mono); }
+.no-item { padding: 15px 22px; font-size: 12px; color: var(--faint); display: flex; align-items: center; gap: 7px; }
+.no-item::before { content: '//'; color: var(--brd2); }
+
+/* SUMMARY */
+.sum-card { background: var(--surf); border: 1.5px solid rgba(26,115,232,.2); border-radius: 16px; overflow: hidden; margin-bottom: 28px; box-shadow: 0 4px 20px rgba(26,115,232,.08); }
+.sum-h { padding: 12px 22px; background: var(--surf2); border-bottom: 1px solid var(--brd); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+.sum-h::before { content: '$'; font-size: 13px; }
+.sum-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 22px; border-bottom: 1px solid var(--brd); font-size: 13px; }
+.sl { color: var(--muted); }
+.sv { color: var(--txt); font-weight: 600; font-family: var(--mono); }
+.sum-tot { display: flex; justify-content: space-between; align-items: center; padding: 17px 22px; background: linear-gradient(135deg, #e8f1ff 0%, #fff 100%); }
+.tl { font-family: var(--sans); font-size: 15px; font-weight: 800; color: var(--txt); display: flex; align-items: center; gap: 7px; }
+.tl::before { content: '$'; color: var(--primary); }
+.tv { font-family: var(--mono); font-size: 24px; font-weight: 800; color: var(--primary); }
+
+/* PAY */
+.pay-title { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+.pay-title::before { content: '//'; color: var(--brd2); }
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.pc { background: var(--surf); border: 1.5px solid var(--brd); border-radius: 16px; padding: 22px 18px; cursor: pointer; transition: border-color .2s, box-shadow .2s; position: relative; overflow: hidden; box-shadow: 0 2px 12px rgba(26,115,232,.04); }
+.pc::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.pc-cash::before { background: var(--amber); }
+.pc-cash { border-color: rgba(217,119,6,.2); }
+.pc-cash:hover { border-color: rgba(217,119,6,.4); box-shadow: 0 6px 24px rgba(217,119,6,.08); }
+.pc-rec  { display: inline-block; background: var(--primary); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 3px 10px; border-radius: 50px; margin-bottom: 12px; }
+.pc-lbl  { font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .4px; }
+.pc-amt  { font-family: var(--mono); font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 10px; }
+.pc-cash .pc-amt { color: var(--amber); }
+.pc-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.pay-btn { display: block; width: 100%; padding: 13px 14px; border-radius: 10px; border: none; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; cursor: pointer; margin-top: 16px; transition: all .2s; text-align: center; }
+.pay-btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+.btn-cash { display: block; width: 100%; padding: 13px 14px; border-radius: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; cursor: pointer; margin-top: 16px; text-align: center; background: linear-gradient(135deg, #d97706, #b45309); color: #fff; border: none; box-shadow: 0 4px 18px rgba(217,119,6,.25); transition: all .2s; }
+.btn-cash:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(217,119,6,.35); }
+.btn-cash:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+.secure-note { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--faint); font-size: 11px; margin-top: 14px; }
+.secure-note svg { width: 13px; height: 13px; stroke: var(--faint); fill: none; stroke-width: 2; }
+
+/* SKEL */
+.skel { background: linear-gradient(90deg, #e8edf5 25%, #f4f7fb 50%, #e8edf5 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 4px; display: inline-block; }
+@keyframes shimmer { 0%{background-position:200%0} 100%{background-position:-200%0} }
+
+/* WA MODAL */
+.wa-ov { position: fixed; inset: 0; z-index: 99999; background: rgba(26,26,46,.7); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; padding: 20px; }
+.wa-ov.active { opacity: 1; pointer-events: all; }
+.wa-box { background: #fff; border: 1px solid var(--brd); border-radius: 20px; padding: 36px 30px 28px; width: 100%; max-width: 420px; box-shadow: 0 24px 64px rgba(26,115,232,.18); transform: translateY(18px) scale(.97); transition: transform .28s cubic-bezier(.22,.68,0,1.2); position: relative; }
+.wa-ov.active .wa-box { transform: none; }
+.wa-x { position: absolute; top: 14px; right: 16px; background: var(--bg); border: 1px solid var(--brd); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 14px; color: var(--muted); display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.wa-x:hover { border-color: var(--brd2); color: var(--txt); }
+.wa-ico { font-size: 32px; margin-bottom: 16px; }
+.wa-ttl { font-family: var(--sans); font-size: 19px; font-weight: 800; color: var(--txt); margin-bottom: 6px; }
+.wa-sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; line-height: 1.6; }
+.wa-fld { margin-bottom: 16px; }
+.wa-fld label { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 7px; }
+.wa-fld textarea { width: 100%; background: var(--bg); border: 1px solid var(--brd); border-radius: 8px; padding: 11px 14px; color: var(--txt); font-size: 13px; font-family: var(--mono); resize: none; transition: border-color .2s, box-shadow .2s; }
+.wa-fld textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,115,232,.1); }
+.wa-send { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 13px; background: rgba(37,211,102,.08); border: 1px solid rgba(37,211,102,.3); border-radius: 9px; color: #16a34a; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; cursor: pointer; transition: all .2s; }
+.wa-send:hover { background: rgba(37,211,102,.14); border-color: #16a34a; box-shadow: 0 0 20px rgba(37,211,102,.15); }
+.wa-note { margin-top: 14px; font-size: 11px; color: var(--faint); text-align: center; line-height: 1.5; }
+
+/* NAV */
+.lang-btn.active { background: var(--primary) !important; color: #fff !important; }
+a.register-link  { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; }
+a.user-link      { color: var(--primary) !important; background: rgba(26,115,232,.07) !important; border-color: rgba(26,115,232,.2) !important; }
+
+/* RATE BADGE */
+.rate-badge { display: inline-flex; align-items: center; gap: 7px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 999px; padding: 5px 14px; font-size: 12px; color: #166534; }
+.rate-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; animation: ratepulse 2s infinite; }
+@keyframes ratepulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+.rate-badge strong { font-weight: 700; }
+.rate-badge .rt { font-size: 10px; color: #4ade80; margin-left: 2px; }
+.rate-badge button { background: none; border: none; cursor: pointer; font-size: 15px; color: #16a34a; padding: 0 2px; transition: transform .4s; line-height: 1; }
+.rate-badge button:hover { transform: rotate(180deg); }
+.eur-hint { font-size: 11px; color: var(--faint); margin-left: 6px; }
+
+@media (max-width:580px) { .chk { padding: 88px 16px 60px; } .pay-grid { grid-template-columns: 1fr; } .hdr { flex-direction: column; align-items: flex-start; } }
+
+  @media (max-width: 768px) {
+    .page { padding: 14px 14px 80px !important; }
+    .page-header { padding: 20px 14px !important; border-radius: 0 0 20px 20px !important; }
+    .section { padding: 16px 14px !important; border-radius: 14px !important; }
+    .pay-card { padding: 16px 14px !important; }
+    .pay-btn, .btn-cash { font-size: 0.86rem !important; padding: 13px !important; }
+    .summary-total { font-size: 1rem !important; }
+    #chk-driver-age, .info-row .val { font-size: 13px !important; }
+  }
+  @media (max-width: 480px) {
+    .pay-card-amount { font-size: 1.5rem !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{# ── Jinja vars ── #}
+{% set ppd_new  = (car_total / days)|round(0)|int if (car_total is defined and days is defined and days > 0) else ((reservation.price_per_day|float * 100)|round(0)|int if reservation else None) %}
+{% set cart_new = car_total if car_total is defined else None %}
+{% set svct_new = services_total if services_total is defined else 0 %}
+{% set ext_new  = (extras_total or 0) if extras_total is defined else 0 %}
+{% set loc_new  = (location_total or 0) if location_total is defined else 0 %}
+{% set sub_new  = subtotal if subtotal is defined else None %}
+{% set dep_new  = amount_due if amount_due is defined else None %}
+{% set rest_new = (sub_new - dep_new) if sub_new and dep_new else None %}
+
+<div class="chk">
+
+    <a href="{{ url_for('cars') }}" class="back-link" data-i18n="chk.back">Kthehu te Makinat</a>
+
+    <!-- HEADER -->
+    <div class="hdr">
+        <div class="car-ph" id="carThumbWrap">
+            <svg viewBox="0 0 24 24"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><rect x="9" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="19" r="1"/><circle cx="20" cy="19" r="1"/></svg>
+        </div>
+        <div class="hdr-t">
+            <div class="eyebrow" data-i18n="chk.eyebrow">konfirmo_rezervimin</div>
+            <div class="hdr-title" id="headerCarName" data-i18n="chk.hdr_title">Konfirmo Rezervimin</div>
+            <div class="hdr-sub" data-i18n="chk.hdr_sub">Kontrolloni të dhënat dhe zgjidhni metodën e pagesës</div>
+        </div>
+        <!-- Badge kursi live -->
+        <div class="rate-badge" id="rateBadge">
+            <span class="dot"></span>
+            <span>1 EUR = <strong id="rateVal">95.50</strong> LEK</span>
+            <span class="rt" id="rateTime"></span>
+            <button onclick="refreshRate()" title="Rifresko kursin" data-i18n="chk.rate_refresh" data-i18n-target="title">↻</button>
+        </div>
+    </div>
+
+    <!-- ══ 1. TË DHËNAT PERSONALE ══ -->
+    <div class="card">
+        <div class="card-h">
+            <div class="ci"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <div class="cl" data-i18n="chk.personal">TË DHËNAT PERSONALE</div>
+        </div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_fullname">Emri i plotë</span>
+            <span class="rv" id="chk-fullname">{% if reservation %}{{ reservation.first_name }} {{ reservation.last_name }}{% else %}<span class="skel" style="width:120px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_email">Email</span>
+            <span class="rv" id="chk-email">{% if reservation and reservation.email %}{{ reservation.email }}{% else %}<span class="skel" style="width:150px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_phone">Telefon</span>
+            <span class="rv" id="chk-phone">{% if reservation %}{{ reservation.phone }}{% else %}<span class="skel" style="width:90px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_license">Nr. Patentë</span>
+            <span class="rv" id="chk-license">{% if reservation %}{{ reservation.license_number }}{% else %}<span class="skel" style="width:80px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_age">Mosha e Shoferit</span>
+            <span class="rv" id="chk-driver-age">{% if reservation %}{{ reservation.driver_age or '25' }} <span data-i18n="chk.rk_age_unit">vjeç</span>{% else %}<span class="skel" style="width:50px;height:13px">&nbsp;</span>{% endif %}</span></div>
+    </div>
+
+    <!-- ══ 2. DETAJET E MAKINËS ══ -->
+    <div class="card">
+        <div class="card-h">
+            <div class="ci"><svg viewBox="0 0 24 24"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><rect x="9" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="19" r="1"/><circle cx="20" cy="19" r="1"/></svg></div>
+            <div class="cl" data-i18n="chk.car_details">DETAJET E MAKINËS</div>
+        </div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_car">Makina</span>
+            <span class="rv" id="chk-car">{% if reservation %}{{ reservation.brand }} {{ reservation.model }}{% if reservation.plate %} <span style="font-family:monospace;font-size:11px;font-weight:700;background:#eff6ff;color:#1a73e8;padding:1px 6px;border-radius:4px;border:1px solid #bfdbfe;">{{ reservation.plate }}</span>{% endif %}{% else %}<span class="skel" style="width:110px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_ppd">Çmimi / ditë</span>
+            <span class="rv" id="chk-ppd">{% if ppd_new %}{{ ppd_new }} LEK/<span data-i18n="chk.days_unit">ditë</span>{% else %}<span class="skel" style="width:50px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_days">Numri i ditëve</span>
+            <span class="rv" id="chk-days">{% if days is defined %}{{ days }} <span data-i18n="chk.days_unit">ditë</span>{% else %}<span class="skel" style="width:60px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_cartotal">Total Makina</span>
+            <span class="rv green" id="chk-cartotal">{% if cart_new %}{{ "{:,.0f}".format((cart_new)|round(0)|int) }} LEK{% else %}<span class="skel" style="width:60px;height:13px">&nbsp;</span>{% endif %}</span></div>
+    </div>
+
+    <!-- ══ 3. ORARI & VENDNDODHJA ══ -->
+    <div class="card">
+        <div class="card-h">
+            <div class="ci"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <div class="cl" data-i18n="chk.location">ORARI &amp; VENDNDODHJA</div>
+        </div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_pickup_date">Data e marrjes</span>
+            <span class="rv blue" id="chk-pickup-date">{% if reservation %}{{ reservation.start_date }}{% if reservation.pickup_time %} — {{ reservation.pickup_time }}{% endif %}{% else %}<span class="skel" style="width:130px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="row"><span class="rk" data-i18n="chk.rk_dropoff_date">Data e dorëzimit</span>
+            <span class="rv blue" id="chk-dropoff-date">{% if reservation %}{{ reservation.end_date }}{% if reservation.dropoff_time %} — {{ reservation.dropoff_time }}{% endif %}{% else %}<span class="skel" style="width:130px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="loc-row">
+            <div class="loc-lbl"><span class="bdg bdg-blue" data-i18n="chk.bdg_pickup">↑ Marrje</span></div>
+            <div class="loc-name" id="chk-pickup-loc">{% if reservation and reservation.pickup_location %}{{ reservation.pickup_location | replace("office","🏢 Zyra Rental 13") | replace("zyra","🏢 Zyra Rental 13") | replace("hotel","🏨 Hotel") | replace("airport","✈️ Aeroport") }}{% else %}<span class="skel" style="width:110px;height:13px">&nbsp;</span>{% endif %}</div>
+            <div class="loc-fee {% if pickup_fee is defined and pickup_fee == 0 %}free{% else %}paid{% endif %}">{% if pickup_fee is defined %}{% if pickup_fee == 0 %}<span data-i18n="chk.loc_free">Falas</span>{% else %}{{ pickup_fee|round(0)|int }} LEK{% endif %}{% endif %}</div>
+        </div>
+        <div class="loc-row">
+            <div class="loc-lbl"><span class="bdg bdg-green" data-i18n="chk.bdg_dropoff">↓ Dorëzim</span></div>
+            <div class="loc-name" id="chk-dropoff-loc">{% if reservation and reservation.dropoff_location %}{{ reservation.dropoff_location | replace("office","🏢 Zyra Rental 13") | replace("zyra","🏢 Zyra Rental 13") | replace("hotel","🏨 Hotel") | replace("airport","✈️ Aeroport") }}{% else %}<span class="skel" style="width:110px;height:13px">&nbsp;</span>{% endif %}</div>
+            <div class="loc-fee {% if dropoff_fee is defined and dropoff_fee == 0 %}free{% else %}paid{% endif %}">{% if dropoff_fee is defined %}{% if dropoff_fee == 0 %}<span data-i18n="chk.loc_free">Falas</span>{% else %}{{ dropoff_fee|round(0)|int }} LEK{% endif %}{% endif %}</div>
+        </div>
+    </div>
+
+    <!-- ══ 4. SIGURIMI / SHËRBIME ══ -->
+    <div class="card">
+        <div class="card-h">
+            <div class="ci"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div class="cl" data-i18n="chk.services">SIGURIMI / SHËRBIME</div>
+        </div>
+        <div id="chk-services-body">
+            {% if reservation %}
+                {% if services and services|length > 0 %}
+                    {% for s in services %}
+                    <div class="svc-row">
+                        <div>
+                            <div class="svc-n svc-translatable-name" data-svc-name="{{ s['name'] }}">{{ s["name"] }}{% if s.get("is_onetime") %}<span class="bdg bdg-fix" data-i18n="chk.fixed_fee">Tarifë Fikse</span>{% endif %}</div>
+                            <div class="svc-s">{% if s.get("is_onetime") %}<span data-i18n="chk.paid_once">Paguhet 1 herë</span> — {{ (s["price"])|round(0)|int }} LEK{% else %}{{ (s["price"])|round(0)|int }} LEK/<span data-i18n="chk.days_unit">ditë</span> × {{ s["days"] }} <span data-i18n="chk.days_unit">ditë</span>{% endif %}</div>
+                        </div>
+                        <div class="svc-p">{{ (s["total"])|round(0)|int }} LEK</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="no-item" data-i18n="chk.no_service">Nuk keni zgjedhur shërbim sigurimi.</div>
+                {% endif %}
+            {% else %}
+                <div class="no-item" id="chk-services-placeholder" data-i18n="chk.loading">Duke ngarkuar...</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ══ 5. OPSIONE SHTESË ══ -->
+    <div class="card">
+        <div class="card-h">
+            <div class="ci"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg></div>
+            <div class="cl" data-i18n="chk.sec_extras">OPSIONE SHTESË</div>
+        </div>
+        <div id="chk-extras-body">
+            {% if reservation %}
+                {% if extras_list and extras_list|length > 0 %}
+                    {% for e in extras_list %}
+                    {% if not e.get('is_deposit') %}
+                    <div class="svc-row">
+                        <div>
+                            <div class="svc-n svc-translatable-name" data-svc-name="{{ e['name'] }}">{{ e["name"] }}</div>
+                            <div class="svc-s">
+                                {%- if e.get('is_onetime') or e['days'] == 1 and e['price'] > 0 -%}
+                                    {{ (e["price"])|round(0)|int }} LEK (<span data-i18n="chk.fixed_fee_lbl">tarifë fikse</span>)
+                                {%- elif e["price"] == 0 -%}
+                                    <span data-i18n="chk.free">Falas</span>
+                                {%- else -%}
+                                    {{ (e["price"])|round(0)|int }} LEK/<span data-i18n="chk.days_unit">ditë</span> × {{ e["days"] }} <span data-i18n="chk.days_unit">ditë</span>
+                                {%- endif -%}
+                            </div>
+                        </div>
+                        <div class="svc-p" style="{% if e['price'] == 0 %}color:var(--green){% endif %}">
+                            {%- if e["price"] == 0 -%}<span data-i18n="chk.free">Falas</span>{%- else -%}{{ (e["total"])|round(0)|int }} LEK{%- endif -%}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                {% else %}
+                    <div class="no-item" data-i18n="chk.no_extras">Nuk keni zgjedhur opsione shtesë.</div>
+                {% endif %}
+            {% else %}
+                <div class="no-item" id="chk-extras-placeholder" data-i18n="chk.loading">Duke ngarkuar...</div>
+            {% endif %}
+        </div>
+    </div>
+
+
+
+
+    <!-- ══ 6. TOTALI ══ -->
+    <div class="sum-card">
+        <div class="sum-h" data-i18n="chk.sum_title">TOTALI FINAL</div>
+        <div class="sum-row"><span class="sl" data-i18n="chk.sum_car">Total Makina</span>
+            <span class="sv" id="sum-car-total" data-eur="{% if cart_new %}{{ cart_new }}{% else %}0{% endif %}">{% if cart_new %}<span class="amt-disp">{{ (cart_new)|round(0)|int }} LEK</span>{% else %}<span class="skel" style="width:60px;height:13px">&nbsp;</span>{% endif %}</span></div>
+        <div class="sum-row" id="sum-svc-row" {% if not svct_new or svct_new == 0 %}style="display:none"{% endif %}>
+            <span class="sl" data-i18n="chk.sum_services">Shërbime / Sigurimi</span><span class="sv" id="sum-svc-total" data-eur="{% if svct_new %}{{ svct_new }}{% else %}0{% endif %}">{% if svct_new %}<span class="amt-disp">{{ (svct_new)|round(0)|int }} LEK</span>{% endif %}</span></div>
+        <div class="sum-row" id="sum-ext-row" {% if not ext_new or ext_new == 0 %}style="display:none"{% endif %}>
+            <span class="sl" data-i18n="chk.sum_extras">Opsione Shtesë</span><span class="sv" id="sum-ext-total" data-eur="{% if ext_new %}{{ ext_new }}{% else %}0{% endif %}">{% if ext_new %}<span class="amt-disp">{{ (ext_new)|round(0)|int }} LEK</span>{% endif %}</span></div>
+        {% if insurance_deposit is defined and insurance_deposit and insurance_deposit > 0 %}
+        <div style="margin:10px 0 8px;padding:10px 14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;border-left:3px solid #f59e0b;">
+          <div style="font-size:11px;font-weight:700;color:#d97706;margin-bottom:3px;" data-i18n="chk.sum_deposit_warn">⚠️ Depozitë Sigurimi e Kërkuar</div>
+          <div style="font-size:11px;color:#92400e;line-height:1.5;"><span data-i18n="chk.deposit_warn_body">Meqë nuk keni zgjedhur paketë sigurimi, do të kërkohet depozitë</span> <strong>{{ (insurance_deposit)|round(0)|int }} LEK</strong> <span data-i18n="chk.deposit_warn_suffix">gjatë marrjes. Kthehet pas dorëzimit.</span></div>
+        </div>
+        {% endif %}
+        <div class="sum-row" id="sum-deliv-row" {% if not loc_new or loc_new == 0 %}style="display:none"{% endif %}>
+            <span class="sl" data-i18n="chk.sum_location">Tarifa Lokacionit</span>
+            <span class="sv" id="sum-deliv-total" data-eur="{% if loc_new %}{{ loc_new }}{% else %}0{% endif %}">{% if loc_new %}<span class="amt-disp">{{ loc_new|round(0)|int }} LEK</span>{% endif %}</span>
+        </div>
+        <div class="sum-tot">
+            <span class="tl" data-i18n="chk.sum_total">TOTAL</span>
+            <span class="tv" id="sum-grand-total">{% if sub_new %}<span class="amt-disp">{{ "{:,.0f}".format((sub_new)|round(0)|int) }} LEK</span>{% else %}<span class="skel" style="width:80px;height:20px">&nbsp;</span>{% endif %}</span>
+        </div>
+        <div style="padding:10px 22px 16px;text-align:right;border-top:1px dashed #dde3ef;">
+            <span style="font-size:12px;color:var(--muted);">≈ <strong id="eur-equiv-val" style="color:var(--primary);">{% if sub_new %}{{ "%.2f"|format(sub_new|float / 95.5) }}{% endif %}</strong> EUR <span style="font-size:10px;opacity:.65;">(1 EUR = 95.50 LEK)</span></span>
+        </div>
+    </div>
+
+    <!-- ══ 7. PAGESA ══ -->
+    <div class="pay-title" data-i18n="chk.pay_title">METODA E PAGESËS</div>
+    <div class="pay-grid" style="grid-template-columns:1fr;">
+
+        <div class="pc pc-cash">
+            <div class="pc-lbl" data-i18n="chk.pay_cash_lbl">Paguaj në Dorë</div>
+            <div class="pc-amt" id="pay-cash-amount">{% if sub_new %}<span class="amt-disp">{{ "{:,.0f}".format((sub_new)|round(0)|int) }} LEK</span>{% else %}<span class="skel" style="width:80px;height:26px">&nbsp;</span>{% endif %}</div>
+            <div class="pc-desc" data-i18n="chk.pay_cash_desc">Konfirmo me WhatsApp. Pagesa kryhet gjatë marrjes.</div>
+            {% if sub_new %}
+                <button class="btn-cash" id="btn-cash" onclick="openWaModal()" data-i18n="chk.pay_cash_btn">💵 Paguaj në Dorë</button>
+            {% else %}
+                <button class="btn-cash" id="btn-cash" onclick="openWaModal()" data-i18n="chk.pay_cash_btn">💵 Paguaj në Dorë</button>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <p class="secure-note">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span data-i18n="chk.secure_note">Pagesa e sigurt</span>
+    </p>
+
+</div>
+
+<!-- WA MODAL -->
+<div class="wa-ov" id="waOverlay" onclick="closeWaModal(event)">
+    <div class="wa-box">
+        <button class="wa-x" onclick="closeWaModalBtn()">✕</button>
+        <div class="wa-ico">💬</div>
+        <div class="wa-ttl" data-i18n="chk.wa_title">Konfirmo me WhatsApp</div>
+        <div class="wa-sub" data-i18n="chk.wa_sub">Shkruaj arsyen pse preferoni pagesën në dorë dhe ne do ju konfirmojmë rezervimin sa më shpejt.</div>
+        <div class="wa-fld">
+            <label data-i18n="chk.wa_reason_lbl">Arsyeja (opsionale)</label>
+            <textarea id="waReason" rows="3" placeholder="p.sh. Nuk kam kartë bankare, preferoj cash..." data-i18n="chk.wa_reason_ph" data-i18n-target="placeholder"></textarea>
+        </div>
+        <button class="wa-send" onclick="sendWhatsApp()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span data-i18n="chk.wa_send_btn">Dërgo në WhatsApp & Konfirmo</span>
+        </button>
+        <div class="wa-note" data-i18n="chk.wa_note">Pas dërgimit të mesazhit, rezervimi juaj do shënjohet si i konfirmuar.</div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function chkInit() {
+    var raw = localStorage.getItem('rental13_checkout');
+    if (!raw) return;
+    var d; try { d = JSON.parse(raw); } catch(e) { return; }
+
+    var _te = window.i18n ? window.i18n.t.bind(window.i18n) : function(k){ return k; };
+
+    function fill(id, val) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (el.querySelector('.skel') || el.textContent.trim() === '' || el.textContent.trim() === 'Duke ngarkuar...')
+            el.textContent = val;
+    }
+
+    // Foto makine
+    if (d.car_photo) {
+        var wrap = document.getElementById('carThumbWrap');
+        if (wrap) {
+            var img = document.createElement('img');
+            img.src = '/static/images/cars/' + d.car_photo;
+            img.alt = (d.car_brand||'') + ' ' + (d.car_model||'');
+            img.className = 'car-thumb';
+            img.onerror = function(){ this.style.display='none'; };
+            wrap.replaceWith(img);
+        }
+    }
+    if (d.car_brand && d.car_model) {
+        var h = document.getElementById('headerCarName');
+        if (h && !h.dataset.jinjaFilled) h.textContent = d.car_brand + ' ' + d.car_model + ' — ' + (_te('chk.hdr_title') || 'Konfirmo Rezervimin');
+    }
+
+    // Personale
+    fill('chk-fullname',   (d.first_name||'') + ' ' + (d.last_name||''));
+    fill('chk-email',      d.email || '—');
+    fill('chk-phone',      d.phone || '—');
+    fill('chk-license',    d.license_number || '—');
+    fill('chk-driver-age', (d.driver_age||'25') + ' ' + (_te('chk.rk_age_unit')||'vjeç'));
+
+    // Makina
+    fill('chk-car',      (d.car_brand||'') + ' ' + (d.car_model||''));
+    fill('chk-ppd',      Math.round(d.price_per_day||0).toLocaleString('sq-AL') + ' LEK/' + (_te('chk.days_unit')||'ditë'));
+    fill('chk-days',     (d.days||'—') + ' ' + (_te('chk.days_unit')||'ditë'));
+    fill('chk-cartotal', Math.round(d.car_total||0).toLocaleString('sq-AL') + ' LEK');
+
+    // Orari & Lokacioni
+    fill('chk-pickup-date',  (d.start_date||'—') + (d.pickup_time  ? ' — '+d.pickup_time  : ''));
+    fill('chk-dropoff-date', (d.end_date  ||'—') + (d.dropoff_time ? ' — '+d.dropoff_time : ''));
+    function locLabel(s) {
+        if (!s) return '🏢 Zyra Rental 13';
+        var l = s.toLowerCase();
+        if (l.indexOf('office') !== -1 || l.indexOf('zyra') !== -1 || l.indexOf('rental') !== -1) return '🏢 Zyra Rental 13';
+        if (l.indexOf('hotel') !== -1) return '🏨 Hotel';
+        if (l.indexOf('airport') !== -1 || l.indexOf('aeroport') !== -1) return '✈️ Aeroport';
+        return s;
+    }
+    fill('chk-pickup-loc',   locLabel(d.pickup_location));
+    fill('chk-dropoff-loc',  locLabel(d.dropoff_location));
+
+    // Shërbime
+    var sb = document.getElementById('chk-services-body');
+    if (sb && sb.querySelector('#chk-services-placeholder')) {
+        sb.innerHTML = '';
+        if (d.services && d.services.length > 0) {
+            d.services.forEach(function(s) {
+                var fix = s.name && s.name.toLowerCase() === 'basic';
+                var sub = fix
+                    ? (_te('chk.paid_once')||'Paguhet 1 herë') + ' — ' + Math.round(s.price).toLocaleString('sq-AL') + ' LEK'
+                    : Math.round(s.price).toLocaleString('sq-AL') + ' LEK/' + (_te('chk.days_unit')||'ditë') + ' × ' + d.days + ' ' + (_te('chk.days_unit')||'ditë');
+                var tot = fix ? s.price : (s.price*d.days).toFixed(0);
+                var svcKey='svc.name.'+s.name.toLowerCase().replace(/ /g,'_').replace(/ë/g,'e').replace(/[^a-z0-9_]/g,'');
+                var svcDisplay=(window.i18n?window.i18n.t(svcKey):'')||'';
+                if(!svcDisplay||svcDisplay===svcKey)svcDisplay=s.name;
+                sb.innerHTML += '<div class="svc-row"><div><div class="svc-n svc-translatable-name" data-svc-name="'+s.name+'">'+svcDisplay+(fix?'<span class="bdg bdg-fix">'+(_te('chk.fixed_fee')||'Tarifë Fikse')+'</span>':'')+'</div><div class="svc-s">'+sub+'</div></div><div class="svc-p">'+Math.round(typeof tot==='number'?tot:parseFloat(tot)).toLocaleString('sq-AL')+' LEK</div></div>';
+            });
+        } else sb.innerHTML = '<div class="no-item">' + (_te('chk.no_service')||'Nuk keni zgjedhur shërbim sigurimi.') + '</div>';
+    }
+
+    // Ekstra
+    var eb = document.getElementById('chk-extras-body');
+    if (eb && eb.querySelector('#chk-extras-placeholder')) {
+        eb.innerHTML = '';
+
+        // Map emrave të ekstrave → çelës i18n
+        var EXTRA_KEY_MAP = [
+            { match: ['km pa limit','unlimited km'],                              key: 'svc.name.kmlimit'    },
+            { match: ['shofer i dyt','second driver','shofer 2'],                 key: 'svc.name.driver2'    },
+            { match: ['karrige','sixholi','child seat','femij'],                  key: 'svc.name.childseat'  },
+            { match: ['larje makine','car wash','larje'],                         key: 'svc.name.carwash'    },
+            { match: ['kalim kufiri','cross border','kalim'],                     key: 'svc.name.crossborder'},
+        ];
+        function normStr(s) {
+            return (s||'').toLowerCase()
+                .replace(/ë/g,'e').replace(/ç/g,'c').replace(/ä/g,'a')
+                .replace(/[-–_]+/g,' ').trim();
+        }
+        function extraName(raw) {
+            var n = normStr(raw);
+            for (var i=0; i<EXTRA_KEY_MAP.length; i++) {
+                for (var j=0; j<EXTRA_KEY_MAP[i].match.length; j++) {
+                    if (n.indexOf(normStr(EXTRA_KEY_MAP[i].match[j])) !== -1) {
+                        var translated = _te(EXTRA_KEY_MAP[i].key);
+                        return (translated && translated.indexOf('svc.') === -1) ? translated : raw;
+                    }
+                }
+            }
+            return raw;
+        }
+
+        if (d.extras && d.extras.length > 0) {
+            d.extras.forEach(function(e) {
+                if (e.is_deposit) return;
+                var eName = extraName(e.name);
+                var sub;
+                if (e.price === 0) {
+                    sub = _te('chk.loc_free') || 'Falas';
+                } else if (e.days > 1) {
+                    sub = Math.round(e.price).toLocaleString('sq-AL') + ' LEK/' + (_te('chk.days_unit')||'ditë') + ' × ' + e.days + ' ' + (_te('chk.days_unit')||'ditë');
+                } else {
+                    sub = Math.round(e.price).toLocaleString('sq-AL') + ' LEK (' + (_te('chk.fixed_fee_lbl')||'tarifë fikse') + ')';
+                }
+                var ps  = e.price === 0 ? (_te('chk.loc_free')||'Falas') : Math.round(e.total).toLocaleString('sq-AL') + ' LEK';
+                var col = e.price === 0 ? 'color:var(--green)' : '';
+                var eKey='svc.name.'+eName.toLowerCase().replace(/ /g,'_').replace(/ë/g,'e').replace(/[^a-z0-9_]/g,'');
+                var eDisplay=(window.i18n?window.i18n.t(eKey):'')||'';
+                if(!eDisplay||eDisplay===eKey)eDisplay=eName;
+                eb.innerHTML += '<div class="svc-row"><div><div class="svc-n svc-translatable-name" data-svc-name="'+eName+'">'+eDisplay+'</div><div class="svc-s">'+sub+'</div></div><div class="svc-p" style="'+col+'">'+ps+'</div></div>';
+            });
+        } else eb.innerHTML = '<div class="no-item">' + (_te('chk.no_extras')||'Nuk keni zgjedhur opsione shtesë.') + '</div>';
+    }
+
+    // Totali
+    // Totali nga localStorage — ruaj EUR si data-eur dhe shfaq LEK
+    function setAmtEl(id, eurVal, show) {
+        var el = document.getElementById(id);
+        if (!el || !eurVal) return;
+        el.dataset.eur = eurVal;
+        var disp = el.querySelector('.amt-disp');
+        if (!disp) { disp = document.createElement('span'); disp.className='amt-disp'; el.innerHTML=''; el.appendChild(disp); }
+        if (show) { var row = el.closest('.sum-row'); if(row) row.style.display='flex'; }
+        disp.textContent = Math.round(eurVal).toLocaleString('sq-AL') + ' LEK';
+    }
+    if (d.car_total !== undefined)   setAmtEl('sum-car-total',   d.car_total,   false);
+    if (d.svc_total && d.svc_total > 0) setAmtEl('sum-svc-total', d.svc_total, true);
+    if (d.ext_total && d.ext_total > 0) setAmtEl('sum-ext-total', d.ext_total, true);
+    if (d.delivery_fee && d.delivery_fee > 0) setAmtEl('sum-deliv-total', d.delivery_fee, true);
+    if (d.subtotal !== undefined)    setAmtEl('sum-grand-total', d.subtotal,    false);
+
+    // Butonat
+    if (d.deposit !== undefined && d.subtotal !== undefined) {
+        var depEur  = d.deposit;
+        var fullEur = d.subtotal;
+        var restEur = fullEur - depEur;
+
+        function fmtCurr(eur) {
+            return Math.round(eur).toLocaleString('sq-AL') + ' LEK';
+        }
+
+        // Deposit amount card
+        var da = document.getElementById('pay-deposit-amount');
+        if (da) {
+            da.dataset.eur = depEur;
+            da.dataset.lek = Math.round(depEur * 100);
+            var daDisp = da.querySelector('.amt-disp');
+            if (!daDisp) { daDisp = document.createElement('span'); daDisp.className='amt-disp'; da.appendChild(daDisp); }
+            daDisp.textContent = fmtCurr(depEur);
+        }
+        
+}
+}
+
+// ── RATE LIVE ────────────────────────────────────────────────────────────────
+var _rate = 95.5; // Kurs fiks: 1 EUR = 95.5 LEK
+function updateEurEquiv() {
+    // Lexo totalin nga DOM (LEK) dhe llogarit EUR
+    var grandEl = document.getElementById('sum-grand-total');
+    if (!grandEl) return;
+    var txt = grandEl.textContent.replace(/[^0-9]/g, '');
+    var lek = parseInt(txt) || 0;
+    var eur = lek / 95.5;
+    var ev = document.getElementById('eur-equiv-val');
+    if (ev) ev.textContent = eur.toFixed(2);
+    var ri = document.getElementById('rate-in-equiv');
+    if (ri) ri.textContent = _rate.toFixed(2);
+}
+
+function refreshRate() {
+    fetch('/api/exchange-rate')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            _rate = d.rate;
+            _currentRate = d.rate;
+            var v = document.getElementById('rateVal');
+            if (v) v.textContent = d.rate.toFixed(2);
+            var ri = document.getElementById('rate-in-equiv');
+            if (ri) ri.textContent = d.rate.toFixed(2);
+            var t = document.getElementById('rateTime');
+            if (t) {
+                var now = new Date();
+                t.textContent = now.toLocaleTimeString('sq-AL', {hour:'2-digit',minute:'2-digit'});
+            }
+            // Përditëso EUR ekuivalentin me kursin e ri
+            updateEurEquiv();
+        })
+        .catch(function(){});
+}
+// Kurs fiks 95.5 - pa refresh
+
+// WHATSAPP
+var _waResId='{% if reservation %}{{ reservation.id }}{% else %}0{% endif %}', _waPhone='355699788808';
+function openWaModal(){
+    console.log('[WA] openWaModal called');
+    var ov = document.getElementById('waOverlay');
+    if (!ov) { console.error('[WA] waOverlay NOT FOUND'); return; }
+    ov.style.display = 'flex';
+    ov.style.opacity = '1';
+    ov.style.pointerEvents = 'all';
+    ov.classList.add('active');
+    setTimeout(function(){
+        var ta = document.getElementById('waReason');
+        if(ta) ta.focus();
+    }, 280);
+    document.addEventListener('keydown', waEsc);
+    console.log('[WA] modal opened');
+}
+function closeWaModal(e){if(e&&e.target!==document.getElementById('waOverlay'))return;_cWa();}
+function closeWaModalBtn(){_cWa();}
+function _cWa(){document.getElementById('waOverlay').classList.remove('active');document.removeEventListener('keydown',waEsc);}
+function waEsc(e){if(e.key==='Escape')_cWa();}
+function sendWhatsApp(){
+    var reason=document.getElementById('waReason').value.trim();
+    var d=JSON.parse(localStorage.getItem('rental13_checkout')||'{}');
+    var msg='Pershendetje, dua te bej rezervim me pagese ne dore.';
+    if(_waResId&&_waResId!=='0') msg+=' Rezervimi ID: #'+_waResId+'.';
+    if(d.car_brand&&d.car_model) msg+=' Makina: '+d.car_brand+' '+d.car_model+'.';
+    if(d.start_date&&d.end_date) msg+=' Periudha: '+d.start_date+' deri '+d.end_date+'.';
+    if(d.subtotal) msg+=' Totali: '+Math.round(d.subtotal).toLocaleString('sq-AL')+' LEK.';
+    if(reason) msg+=' Arsyeja: '+reason;
+    // Hap WhatsApp
+    window.open('https://wa.me/'+_waPhone+'?text='+encodeURIComponent(msg),'_blank');
+    // POST te /pay-cash dhe ridrejto te success
+    fetch('/pay-cash',{method:'POST',credentials:'same-origin'})
+        .then(function(){
+            window.location.href='/payment-success-cash';
+        })
+        .catch(function(){
+            window.location.href='/payment-success-cash';
+        });
+}
+// ── KURSI LIVE BADGE ────────────────────────────────────────────────────────
+var _currentRate = {{ rate|default(95.5) }};
+function updateEurEquiv() {
+    // Lexo totalin nga DOM (LEK) dhe llogarit EUR
+    var grandEl = document.getElementById('sum-grand-total');
+    if (!grandEl) return;
+    var txt = grandEl.textContent.replace(/[^0-9]/g, '');
+    var lek = parseInt(txt) || 0;
+    var eur = lek / 95.5;
+    var ev = document.getElementById('eur-equiv-val');
+    if (ev) ev.textContent = eur.toFixed(2);
+    var ri = document.getElementById('rate-in-equiv');
+    if (ri) ri.textContent = _rate.toFixed(2);
+}
+
+function refreshRate() {
+    fetch('/api/exchange-rate')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            _currentRate = d.rate;
+            var v = document.getElementById('rateVal');
+            if (v) v.textContent = d.rate.toFixed(2);
+            var t = document.getElementById('rateTime');
+            if (t) {
+                var now = new Date();
+                t.textContent = now.toLocaleTimeString('sq-AL', {hour:'2-digit',minute:'2-digit'});
+            }
+        })
+        .catch(function(){});
+}
+// Rifresko çdo 10 minuta
+// Kurs fiks 95.5 - pa refresh
+// Shfaq kohën fillestare
+(function(){
+    var t = document.getElementById('rateTime');
+    if (t) {
+        var now = new Date();
+        t.textContent = now.toLocaleTimeString('sq-AL', {hour:'2-digit',minute:'2-digit'});
+    }
+})();
+</script>
+{% endblock %}

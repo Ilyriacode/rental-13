@@ -1,0 +1,74 @@
+{% extends "superadmin_layout.html" %}
+{% macro loc_label(s) %}{% if 'office' in (s or '').lower() %}🏢 Zyra Rental 13{% elif 'hotel' in (s or '').lower() %}🏨 Hotel{% elif 'airport' in (s or '').lower() %}✈️ Aeroport{% else %}{{ s or '—' }}{% endif %}{% endmacro %}
+
+
+{% block title %}Historia e Userit{% endblock %}
+{% block page_title %}📋 Historia e Rezervimeve{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <a href="/superadmin/users" class="sa-btn sa-btn-ghost sa-btn-sm">← Kthehu tek Userat</a>
+</div>
+
+{% if user %}
+<div class="sa-card" style="margin-bottom:20px">
+  <div style="display:flex;gap:24px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Emri</div>
+      <div style="font-size:18px;font-weight:700;color:#fff;margin-top:4px">{{ user.username }}</div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Email</div>
+      <div style="font-size:16px;color:var(--text);margin-top:4px">{{ user.email }}</div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Totali Rezervimeve</div>
+      <div style="font-size:18px;font-weight:700;color:var(--accent);margin-top:4px">{{ reservations|length }}</div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Të Ardhura</div>
+      <div style="font-size:18px;font-weight:700;color:var(--accent2);margin-top:4px">
+        {% set ur = namespace(v=0) %}{% for r in reservations %}{% if r.total_price and r.status in ('paid','cash') %}{% set ur.v = ur.v + r.total_price|float %}{% endif %}{% endfor %}{{ ur.v|int }} LEK
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="sa-card">
+  <div class="sa-card-title">Të gjitha Rezervimet</div>
+  <div style="overflow-x:auto">
+    <table class="sa-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Makina</th><th>Data Fillimit</th><th>Data Mbarimit</th><th>Totali</th><th>Statusi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations %}
+        <tr>
+          <td style="color:var(--muted)">#{{ r.id }}</td>
+          <td><strong>{{ r.brand }} {{ r.model }}</strong></td>
+          <td>{{ r.start_date }}</td>
+          <td>{{ r.end_date }}</td>
+          <td style="color:var(--accent2);font-weight:600">{{ ((r.total_price or 0)|float * 100)|int }} LEK</td>
+          <td>
+            {% if r.status == 'paid' %}<span class="badge b-paid">✓ Paguar</span>
+            {% elif r.status == 'cash' %}<span class="badge" style="background:rgba(255,107,0,.12);color:var(--orange);border:1px solid rgba(255,107,0,.3);">💵 Cash</span>
+            {% elif r.status == 'cancelled' %}<span class="badge b-cancelled">✗ Anuluar</span>
+            {% else %}<span class="badge b-pending">{{ r.status }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">Nuk ka rezervime</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}  

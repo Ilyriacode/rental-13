@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy – {{ tenant.name if tenant else "Rental 13" }}
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var lang = localStorage.getItem('lang') || 'sq';
+  document.querySelectorAll('[data-lang-block]').forEach(function(el) {
+    el.style.display = el.getAttribute('data-lang-block') === lang ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .terms-content { display: none; }
+  .terms-content.active { display: block; }
+
+  .legal-wrap {
+    max-width: 780px;
+    margin: 80px auto;
+    padding: 0 28px 100px;
+    font-family: inherit;
+  }
+
+  .legal-wrap h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .legal-wrap .subtitle {
+    font-size: 13px;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border, #dde3ef);
+  }
+
+  .legal-wrap h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text, #1a1a2e);
+    margin: 32px 0 10px;
+  }
+
+  .legal-wrap p {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 12px;
+  }
+
+  .legal-wrap ul {
+    padding-left: 20px;
+    margin-bottom: 14px;
+  }
+
+  .legal-wrap li {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text-muted, #5a6070);
+    margin-bottom: 4px;
+  }
+
+  .legal-wrap a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+
+  .legal-wrap a:hover {
+    text-decoration: underline;
+  }
+
+  .legal-wrap strong {
+    color: var(--text, #1a1a2e);
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="legal-wrap">
+
+  <!-- SQ -->
+  <div class="terms-content" data-lang-block="sq">
+    <h1>Politika e Privatësisë</h1>
+    <p class="subtitle">Hyrë në fuqi: {{ date }}</p>
+    <h3>1. Të Dhënat që Mbledhim</h3>
+    <p>Mbledhim të dhënat që ju jepni gjatë rezervimit: emër, mbiemër, email, numër telefoni, numër patente dhe informacione pagese. Gjithashtu mbledhim të dhëna teknike si adresa IP dhe cookies për funksionimin e faqes.</p>
+    <h3>2. Si i Përdorim të Dhënat</h3>
+    <p>Të dhënat tuaja përdoren ekskluzivisht për: konfirmimin e rezervimeve, komunikimin me ju rreth shërbimit, dërgimin e faturave dhe dokumenteve, si dhe plotësimin e detyrimeve ligjore.</p>
+    <h3>3. Ruajtja dhe Siguria</h3>
+    <p>Të gjitha të dhënat ruhen në bazë të të dhënave MySQL të sigurt me enkriptim. Nuk i shesim, nuk i japim me qira dhe nuk i ndajmë të dhënat tuaja me palë të treta, përveç kur kërkohet me ligj.</p>
+    <h3>4. Cookies</h3>
+    <p>Faqja jonë përdor cookies të sesionit për të mbajtur gjendjen e hyrjes dhe preferencat e gjuhës. Nuk përdorim cookies reklamuese apo analitike të palëve të treta.</p>
+    <h3>5. Të Drejtat Tuaja</h3>
+    <p>Keni të drejtë të:</p>
+    <ul>
+      <li>Kërkoni akses në të dhënat tuaja personale</li>
+      <li>Kërkoni korrigjimin ose fshirjen e tyre</li>
+      <li>Kundërshtoni përpunimin e të dhënave tuaja</li>
+    </ul>
+    <p>Për të ushtruar këto të drejta, na kontaktoni me email.</p>
+    <h3>6. Mbajtja e të Dhënave</h3>
+    <p>Të dhënat e rezervimeve ruhen për 3 vjet sipas detyrimeve tatimore dhe ligjore shqiptare, pas të cilave fshihen automatikisht.</p>
+    <h3>7. Ndryshimet e Politikës</h3>
+    <p>Çdo ndryshim i kësaj politike do të publikohet në këtë faqe me datën e hyrjes në fuqi.</p>
+    <h3>8. Kontakti</h3>
+    <p>📍 Durrës, Shqipëri &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+  <!-- EN -->
+  <div class="terms-content" data-lang-block="en">
+    <h1>Privacy Policy</h1>
+    <p class="subtitle">Effective date: {{ date }}</p>
+    <h3>1. Data We Collect</h3>
+    <p>We collect data you provide during booking: name, surname, email, phone number, license number and payment information. We also collect technical data such as IP address and cookies for the operation of the website.</p>
+    <h3>2. How We Use Your Data</h3>
+    <p>Your data is used exclusively for: confirming reservations, communicating with you about the service, sending invoices and documents, and fulfilling legal obligations.</p>
+    <h3>3. Storage and Security</h3>
+    <p>All data is stored in a secure encrypted MySQL database. We do not sell, rent or share your data with third parties, except when required by law.</p>
+    <h3>4. Cookies</h3>
+    <p>Our website uses session cookies to maintain login state and language preferences. We do not use third-party advertising or analytics cookies.</p>
+    <h3>5. Your Rights</h3>
+    <p>You have the right to:</p>
+    <ul>
+      <li>Request access to your personal data</li>
+      <li>Request correction or deletion of your data</li>
+      <li>Object to the processing of your data</li>
+    </ul>
+    <p>To exercise these rights, please contact us by email.</p>
+    <h3>6. Data Retention</h3>
+    <p>Reservation data is retained for 3 years according to Albanian tax and legal obligations, after which it is automatically deleted.</p>
+    <h3>7. Policy Changes</h3>
+    <p>Any changes to this policy will be published on this page with the effective date.</p>
+    <h3>8. Contact</h3>
+    <p>📍 Durrës, Albania &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+  <!-- IT -->
+  <div class="terms-content" data-lang-block="it">
+    <h1>Informativa sulla Privacy</h1>
+    <p class="subtitle">Data di entrata in vigore: {{ date }}</p>
+    <h3>1. Dati che Raccogliamo</h3>
+    <p>Raccogliamo i dati che fornite durante la prenotazione: nome, cognome, email, numero di telefono, numero di patente e informazioni di pagamento. Raccogliamo anche dati tecnici come l'indirizzo IP e i cookie per il funzionamento del sito.</p>
+    <h3>2. Come Utilizziamo i Vostri Dati</h3>
+    <p>I vostri dati vengono utilizzati esclusivamente per: confermare le prenotazioni, comunicare con voi riguardo al servizio, inviare fatture e documenti, e adempiere agli obblighi legali.</p>
+    <h3>3. Conservazione e Sicurezza</h3>
+    <p>Tutti i dati sono conservati in un database MySQL sicuro con crittografia. Non vendiamo, affittiamo né condividiamo i vostri dati con terze parti, salvo quando richiesto dalla legge.</p>
+    <h3>4. Cookie</h3>
+    <p>Il nostro sito utilizza cookie di sessione per mantenere lo stato di accesso e le preferenze linguistiche. Non utilizziamo cookie pubblicitari o analitici di terze parti.</p>
+    <h3>5. I Vostri Diritti</h3>
+    <p>Avete il diritto di:</p>
+    <ul>
+      <li>Richiedere l'accesso ai vostri dati personali</li>
+      <li>Richiedere la correzione o la cancellazione dei vostri dati</li>
+      <li>Opporsi al trattamento dei vostri dati</li>
+    </ul>
+    <p>Per esercitare questi diritti, contattateci via email.</p>
+    <h3>6. Conservazione dei Dati</h3>
+    <p>I dati delle prenotazioni vengono conservati per 3 anni in conformità agli obblighi fiscali e legali albanesi, dopodiché vengono automaticamente eliminati.</p>
+    <h3>7. Modifiche alla Policy</h3>
+    <p>Qualsiasi modifica a questa policy verrà pubblicata su questa pagina con la data di entrata in vigore.</p>
+    <h3>8. Contatti</h3>
+    <p>📍 Durrës, Albania &nbsp;|&nbsp; 📞 +355 69 978 8808 &nbsp;|&nbsp; ✉️ <a href="mailto:rental.13durres@gmail.com">rental.13durres@gmail.com</a></p>
+  </div>
+
+</div>
+
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var lang = localStorage.getItem('lang') || 'sq';
+  document.querySelectorAll('[data-lang-block]').forEach(function(el) {
+    el.style.display = el.getAttribute('data-lang-block') === lang ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}

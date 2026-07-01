@@ -1,0 +1,267 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Dorëzimet e Ditës{% endblock %}
+{% block page_title %}📋 Dorëzimet e Ditës{% endblock %}
+
+{% block content %}
+<style>
+  .dp-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:24px; }
+  .dp-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  .dp-date-form { display:flex; align-items:center; gap:10px; }
+  .dp-date-form input[type=date] {
+    background:var(--card); border:1px solid var(--border2); color:var(--text);
+    padding:9px 14px; border-radius:8px; font-size:13px; cursor:pointer;
+    font-family:inherit;
+  }
+  .dp-date-form input[type=date]:focus { outline:none; border-color:var(--orange); }
+  .dp-filter-btn {
+    background:var(--orange); color:#fff; border:none; padding:9px 16px;
+    border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;
+    font-family:inherit; transition:background .15s;
+  }
+  .dp-filter-btn:hover { background:var(--orange2); }
+
+  /* Stats */
+  .dp-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px; }
+  .dp-stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; display:flex; align-items:center; gap:14px; }
+  .dp-stat-icon { font-size:24px; }
+  .dp-stat-lbl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+  .dp-stat-val { font-size:28px; font-weight:800; line-height:1; color:#fff; }
+  .dp-stat-val.orange { color:var(--orange); }
+  .dp-stat-val.green  { color:var(--green); }
+  .dp-stat-val.amber  { color:var(--yellow); }
+
+  /* Cards */
+  .dp-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:22px; margin-bottom:14px;
+    transition:border-color .2s;
+  }
+  .dp-card:hover { border-color:var(--border2); }
+  .dp-card-top {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; margin-bottom:18px;
+    padding-bottom:16px; border-bottom:1px solid var(--border);
+  }
+  .dp-car-name { font-size:17px; font-weight:700; color:#fff; }
+  .dp-plate {
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em;
+    background:rgba(255,107,0,.1); color:var(--orange);
+    padding:2px 8px; border-radius:4px; border:1px solid rgba(255,107,0,.25);
+    margin-left:8px; font-family:monospace;
+  }
+  .dp-id { font-size:12px; color:var(--muted); margin-top:2px; }
+  .dp-badges { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .dp-time-badge {
+    background:rgba(77,184,255,.1); border:1px solid rgba(77,184,255,.25);
+    color:var(--blue); font-size:13px; font-weight:700;
+    padding:5px 12px; border-radius:7px;
+  }
+  .dp-status-paid {
+    background:rgba(0,229,160,.1); border:1px solid rgba(0,229,160,.25);
+    color:var(--green); font-size:12px; font-weight:700;
+    padding:4px 11px; border-radius:6px;
+  }
+  .dp-status-cash {
+    background:rgba(255,217,61,.1); border:1px solid rgba(255,217,61,.25);
+    color:var(--yellow); font-size:12px; font-weight:700;
+    padding:4px 11px; border-radius:6px;
+  }
+
+  /* Grid info */
+  .dp-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:18px; }
+  .dp-section-lbl {
+    font-size:10px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.1em; font-weight:700; margin-bottom:10px;
+  }
+  .dp-info-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 0; border-bottom:1px solid var(--border2);
+    font-size:13px;
+  }
+  .dp-info-row:last-child { border-bottom:none; }
+  .dp-info-lbl { color:var(--muted); }
+  .dp-info-val { color:var(--text); font-weight:500; text-align:right; }
+  .dp-info-val.blue { color:var(--blue); }
+  .dp-info-val.green { color:var(--green); }
+  .dp-info-val.red { color:var(--red); }
+
+  /* Payment boxes */
+  .dp-pay-grid { display:grid; gap:12px; margin-bottom:18px; }
+  .dp-pay-box {
+    background:var(--card2); border:1px solid var(--border2);
+    border-radius:10px; padding:14px 18px; text-align:center;
+  }
+  .dp-pay-lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+  .dp-pay-val { font-size:20px; font-weight:800; }
+  .pv-white  { color:#fff; }
+  .pv-green  { color:var(--green); }
+  .pv-yellow { color:var(--yellow); }
+
+  /* Services */
+  .dp-svc-row {
+    background:var(--card2); border:1px solid var(--border2);
+    border-radius:8px; padding:10px 14px;
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:6px; font-size:13px;
+  }
+  .dp-svc-name { color:var(--text); font-weight:600; }
+  .dp-svc-sub  { color:var(--muted); font-size:11px; margin-top:2px; }
+  .dp-svc-tot  { color:var(--green); font-weight:700; }
+
+  /* Actions */
+  .dp-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding-top:14px; border-top:1px solid var(--border); }
+
+  /* Empty */
+  .dp-empty { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:60px 30px; text-align:center; }
+  .dp-empty-icon { font-size:42px; margin-bottom:14px; }
+  .dp-empty-title { font-size:16px; font-weight:700; color:#fff; margin-bottom:6px; }
+  .dp-empty-sub { font-size:13px; color:var(--muted); }
+
+  @media(max-width:700px) {
+    .dp-grid { grid-template-columns:1fr; }
+    .dp-stats { grid-template-columns:1fr; }
+  }
+</style>
+
+<!-- HEADER -->
+<div class="dp-header">
+  <div>
+    <div class="dp-sub">Vetëm rezervimet që <strong style="color:var(--orange);">nisin</strong> në datën e zgjedhur</div>
+  </div>
+  <form class="dp-date-form" method="GET" action="/superadmin/daily-pickups">
+    <input type="date" name="date" value="{{ date_str }}" onchange="this.form.submit()">
+    <button type="submit" class="dp-filter-btn">🔍 Filtro</button>
+  </form>
+</div>
+
+<!-- STATS -->
+<div class="dp-stats">
+  <div class="dp-stat">
+    <div class="dp-stat-icon">🚗</div>
+    <div><div class="dp-stat-lbl">Jepen sot</div><div class="dp-stat-val orange">{{ total }}</div></div>
+  </div>
+  <div class="dp-stat">
+    <div class="dp-stat-icon">✅</div>
+    <div><div class="dp-stat-lbl">Stripe / Bank</div><div class="dp-stat-val green">{{ confirmed }}</div></div>
+  </div>
+  <div class="dp-stat">
+    <div class="dp-stat-icon">💵</div>
+    <div><div class="dp-stat-lbl">Cash</div><div class="dp-stat-val amber">{{ cash_count }}</div></div>
+  </div>
+</div>
+
+<!-- LISTA -->
+{% if pickups %}
+  {% for r in pickups %}
+  {% set tot = r.total_price|float if r.total_price else 0 %}
+  {% set tot_lek = (tot / 100)|round(0)|int if tot > 500000 else tot|round(0)|int %}
+  {% set kapar  = (tot_lek * 0.15)|round(0)|int %}
+  {% set mbetur = (tot_lek * 0.85)|round(0)|int %}
+
+  <div class="dp-card">
+    <!-- TOP -->
+    <div class="dp-card-top">
+      <div>
+        <div class="dp-car-name">
+          {{ r.brand }} {{ r.model }}
+          {% if r.plate %}<span class="dp-plate">{{ r.plate }}</span>{% endif %}
+        </div>
+        <div class="dp-id">#{{ r.id }} · Makina ID: {{ r.car_id }}</div>
+      </div>
+      <div class="dp-badges">
+        {% if r.pickup_time %}<span class="dp-time-badge">🕐 {{ r.pickup_time }}</span>{% endif %}
+        {% if r.status == 'paid' %}<span class="dp-status-paid">✓ Paguar</span>
+        {% elif r.status == 'cash' %}<span class="dp-status-cash">💵 Cash</span>{% endif %}
+      </div>
+    </div>
+
+    <!-- INFO GRID -->
+    <div class="dp-grid">
+      <!-- Klienti -->
+      <div>
+        <div class="dp-section-lbl">👤 Klienti</div>
+        <div class="dp-info-row"><span class="dp-info-lbl">Emri</span><span class="dp-info-val" style="color:#fff;font-weight:700;">{{ r.first_name }} {{ r.last_name }}</span></div>
+        <div class="dp-info-row"><span class="dp-info-lbl">Telefon</span><span class="dp-info-val blue">{{ r.phone or '—' }}</span></div>
+        <div class="dp-info-row"><span class="dp-info-lbl">Email</span><span class="dp-info-val">{{ r.email or '—' }}</span></div>
+        <div class="dp-info-row"><span class="dp-info-lbl">Nr. Patentë</span><span class="dp-info-val">{{ r.license_number or '—' }}</span></div>
+      </div>
+      <!-- Orari -->
+      <div>
+        <div class="dp-section-lbl">🕐 Orari & Vendndodhja</div>
+        <div class="dp-info-row">
+          <span class="dp-info-lbl">Nis</span>
+          <span class="dp-info-val green">{{ r.start_date.strftime('%d %b %Y') if r.start_date else '—' }}{% if r.pickup_time %} · {{ r.pickup_time }}{% endif %}</span>
+        </div>
+        <div class="dp-info-row">
+          <span class="dp-info-lbl">Kthehet</span>
+          <span class="dp-info-val red">{{ r.end_date.strftime('%d %b %Y') if r.end_date else '—' }}{% if r.dropoff_time %} · {{ r.dropoff_time }}{% endif %}</span>
+        </div>
+        <div class="dp-info-row"><span class="dp-info-lbl">📍 Marrja</span><span class="dp-info-val">{{ r.pickup_location or '—' }}</span></div>
+        <div class="dp-info-row"><span class="dp-info-lbl">📍 Kthimi</span><span class="dp-info-val">{{ r.dropoff_location or '—' }}</span></div>
+      </div>
+    </div>
+
+    <!-- PAGESA -->
+    {% if r.payment_type == 'full' %}
+    <div class="dp-pay-grid" style="grid-template-columns:1fr;">
+      <div class="dp-pay-box">
+        <div class="dp-pay-lbl">Totali i Plotë</div>
+        <div class="dp-pay-val pv-green">{{ tot_lek|intcomma if tot_lek else '—' }} LEK</div>
+        <div style="color:var(--green);font-size:11px;margin-top:4px;">✅ Paguar i Plotë</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="dp-pay-grid" style="grid-template-columns:repeat(3,1fr);">
+      <div class="dp-pay-box">
+        <div class="dp-pay-lbl">Totali</div>
+        <div class="dp-pay-val pv-white">{{ tot_lek }} LEK</div>
+      </div>
+      <div class="dp-pay-box" style="border-color:rgba(0,229,160,.2);">
+        <div class="dp-pay-lbl">✅ Kapar (15%)</div>
+        <div class="dp-pay-val pv-green">{{ kapar }} LEK</div>
+      </div>
+      <div class="dp-pay-box" style="border-color:rgba(255,217,61,.2);">
+        <div class="dp-pay-lbl">⏳ E Mbetur (85%)</div>
+        <div class="dp-pay-val pv-yellow">{{ mbetur }} LEK</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- SHËRBIMET -->
+    {% if r.services_parsed %}
+    <div style="margin-bottom:16px;">
+      <div class="dp-section-lbl">🛡️ Shërbime</div>
+      {% for s in r.services_parsed %}
+      <div class="dp-svc-row">
+        <div>
+          <div class="dp-svc-name">{{ s.get('name','') }}</div>
+          <div class="dp-svc-sub">{{ (s.get('price',0)|float)|round(0)|int }} LEK/ditë × {{ s.get('days',1) }} ditë</div>
+        </div>
+        <div class="dp-svc-tot">{{ (s.get('total',0)|float)|round(0)|int }} LEK</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ACTIONS -->
+    <div class="dp-actions">
+      <a href="/superadmin/reservation/{{ r.id }}" class="sa-btn btn-ghost btn-sm">👁 Shiko detajet</a>
+      <a href="/admin/reservation/{{ r.id }}/pdf" class="sa-btn btn-orange btn-sm">📄 PDF</a>
+    </div>
+  </div>
+  {% endfor %}
+
+{% else %}
+  <div class="dp-empty">
+    <div class="dp-empty-icon">🚫</div>
+    <div class="dp-empty-title">Asnjë makinë për këtë datë</div>
+    <div class="dp-empty-sub">Nuk ka rezervime që nisin më <strong style="color:var(--orange);">{{ date_str }}</strong></div>
+  </div>
+{% endif %}
+
+<script>
+// Auto-refresh çdo 30 sekonda
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+
+{% endblock %}

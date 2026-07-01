@@ -1,0 +1,711 @@
+{% extends "admin_layout.html" %}
+{% block title %}Kontrata #{{ r.id }}{% endblock %}
+{% block page_title %}📄 Kontrata #{{ r.id }}{% endblock %}
+
+{% block head %}
+<style>
+:root {
+  --ink:#0f1117; --ink-soft:#6b7280; --ink-muted:#9ca3af;
+  --line:#e5e7eb; --line-soft:#f3f4f6;
+  --blue:#1a73e8; --blue-bg:#eff6ff; --blue-line:#bfdbfe;
+  --green:#16a34a; --green-bg:#f0fdf4; --green-line:#bbf7d0;
+  --amber:#d97706; --amber-bg:#fffbeb; --amber-line:#fde68a;
+  --red:#dc2626; --red-bg:#fef2f2;
+  --surface:#ffffff; --radius:12px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.07);
+  --shadow:0 4px 16px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;}
+
+/* ACTIONS BAR */
+.cv-acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px;align-items:center;}
+.cv-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;
+  font-size:12.5px;font-weight:700;letter-spacing:.02em;text-decoration:none;cursor:pointer;
+  border:1.5px solid transparent;transition:all .15s;font-family:'DM Sans',sans-serif;line-height:1;background:none;}
+.cv-btn-back{background:var(--surface);border-color:var(--line);color:var(--ink-soft);}
+.cv-btn-back:hover{background:var(--line-soft);color:var(--ink);}
+.cv-btn-print{background:var(--green-bg);border-color:var(--green-line);color:var(--green);}
+.cv-btn-print:hover{background:#dcfce7;}
+
+/* LANG SELECTOR */
+.lang-selector{display:flex;align-items:center;gap:8px;margin-left:auto;
+  background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;}
+.lang-selector span{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-muted);margin-right:4px;}
+.lang-btn{padding:5px 12px;border-radius:6px;border:1.5px solid transparent;
+  font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;
+  background:none;color:var(--ink-soft);font-family:'DM Sans',sans-serif;}
+.lang-btn:hover{background:var(--line-soft);color:var(--ink);}
+.lang-btn.active{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue);}
+
+/* SECTION TITLE */
+.cv-section-title{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ink-muted);
+  margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.cv-section-title .accent{width:3px;height:18px;border-radius:2px;background:var(--blue);flex-shrink:0;}
+
+/* CONTRACT DOC */
+.contract-doc{background:#fff;border:1.5px solid #d1d5db;border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:32px 36px;font-family:'DM Sans',sans-serif;
+  font-size:13px;color:#111;max-width:860px;margin:0 auto 40px;}
+
+/* HEADER */
+.ct-header{display:flex;justify-content:space-between;align-items:flex-start;
+  margin-bottom:18px;padding-bottom:16px;border-bottom:2px solid #111;}
+.ct-logo-block{display:flex;align-items:center;gap:14px;}
+.ct-logo-box{width:56px;height:56px;border-radius:10px;border:2px solid #111;
+  display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;}
+.ct-logo-box img{width:100%;height:100%;object-fit:contain;}
+.ct-logo-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:900;color:#111;line-height:1.1;}
+.ct-logo-sub{font-size:10px;color:#6b7280;margin-top:3px;font-weight:500;}
+.ct-doc-title{text-align:right;}
+.ct-doc-title h2{font-family:'Syne',sans-serif;font-size:15px;font-weight:900;
+  text-transform:uppercase;letter-spacing:.06em;color:#111;}
+.ct-doc-title p{font-size:11px;color:#6b7280;margin-top:4px;}
+.ct-doc-nr{display:inline-block;margin-top:8px;background:#111;color:#fff;
+  font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 12px;border-radius:5px;}
+
+/* AGENCY BAR */
+.ct-agency-bar{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 18px;
+  margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;font-size:12px;}
+.ct-agency-bar .ab-label{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:#9ca3af;margin-bottom:3px;}
+.ct-agency-bar .ab-val{font-weight:600;color:#111;}
+
+/* COLS */
+.ct-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.ct-box{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;}
+.ct-box-head{background:#f3f4f6;border-bottom:1px solid #e5e7eb;padding:7px 14px;
+  font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#6b7280;}
+.ct-field{display:flex;justify-content:space-between;align-items:flex-start;
+  padding:8px 14px;border-bottom:1px solid #f3f4f6;gap:12px;font-size:12px;}
+.ct-field:last-child{border-bottom:none;}
+.ct-fk{color:#9ca3af;flex-shrink:0;font-size:11px;font-weight:500;}
+.ct-fv{color:#111;font-weight:600;text-align:right;word-break:break-word;}
+.ct-fv-blue{color:#1a73e8!important;}
+.ct-fv-green{color:#16a34a!important;font-size:14px;}
+
+/* CAR */
+.ct-car-section{margin-bottom:16px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;}
+.ct-car-head{background:#f3f4f6;border-bottom:1px solid #e5e7eb;padding:7px 14px;
+  font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#6b7280;}
+.ct-car-body{padding:14px 18px;display:grid;grid-template-columns:180px 1fr;gap:20px;align-items:center;}
+.ct-car-diagram{position:relative;width:180px;height:100px;}
+.ct-car-diagram svg{width:100%;height:100%;}
+.ct-car-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;}
+
+/* FUEL */
+.ct-fuel-bar{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#374151;margin-top:8px;}
+.fuel-track{flex:1;height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden;}
+.fuel-fill{height:100%;background:linear-gradient(90deg,#dc2626 0%,#d97706 40%,#16a34a 80%);border-radius:5px;}
+.fuel-labels{display:flex;justify-content:space-between;font-size:9px;color:#9ca3af;font-weight:500;margin-top:2px;}
+
+/* FIN TABLE */
+.ct-fin-table{width:100%;border-collapse:collapse;margin-bottom:16px;
+  border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;}
+.ct-fin-table th{background:#f3f4f6;border-bottom:1px solid #e5e7eb;padding:8px 14px;text-align:left;
+  font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;}
+.ct-fin-table td{padding:9px 14px;font-size:12px;color:#111;border-bottom:1px solid #f3f4f6;}
+.ct-fin-table tr:last-child td{border-bottom:none;}
+.td-r{text-align:right;}
+.td-green{color:#16a34a;font-weight:700;}
+.td-blue{color:#1a73e8;font-weight:600;}
+
+/* TOTAL */
+.ct-total-bar{display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #bbf7d0;
+  border-radius:10px;padding:16px 20px;margin-bottom:18px;}
+.ct-total-lbl{font-size:11px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:.1em;}
+.ct-total-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:900;color:#16a34a;}
+
+/* PAYMENT */
+.ct-payment-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.ct-pay-box{border:1.5px solid #e5e7eb;border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;}
+.ct-pay-box.active{border-color:#1a73e8;background:#eff6ff;}
+.ct-pay-label{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;}
+.ct-pay-box.active .ct-pay-label{color:#1a73e8;}
+.ct-pay-val{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:#111;}
+.ct-pay-box.active .ct-pay-val{color:#1a73e8;}
+
+/* INSURANCE */
+.ct-ins-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.ct-ins-box{border:1.5px solid #e5e7eb;border-radius:8px;padding:9px 12px;
+  display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#6b7280;}
+.ct-ins-box.active{border-color:#16a34a;background:#f0fdf4;color:#16a34a;}
+.ct-ins-check{width:18px;height:18px;border-radius:4px;border:2px solid #d1d5db;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:11px;}
+.ct-ins-box.active .ct-ins-check{border-color:#16a34a;background:#16a34a;color:#fff;}
+
+/* SIGS */
+.ct-sigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;
+  margin-top:20px;padding-top:18px;border-top:1px solid #e5e7eb;}
+.ct-sig-box{display:flex;flex-direction:column;gap:8px;}
+.ct-sig-label{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9ca3af;}
+.ct-sig-line{height:1px;background:transparent;margin-top:40px;}
+.ct-sig-sub{font-size:10px;color:#6b7280;}
+
+/* DECL */
+.ct-decl{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;
+  font-size:11px;color:#374151;line-height:1.7;margin-bottom:16px;font-style:italic;}
+
+/* KUSHTET */
+.kushtet-doc{background:#fff;border:1.5px solid #d1d5db;border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:32px 40px;font-family:'DM Sans',sans-serif;
+  max-width:860px;margin:0 auto 28px;}
+.kushtet-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:900;
+  letter-spacing:.12em;text-transform:uppercase;color:#111;text-align:center;margin:0 0 6px;}
+.kushtet-subtitle{text-align:center;font-size:11px;color:#9ca3af;font-weight:500;
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:20px;padding-bottom:16px;
+  border-bottom:2px solid #111;}
+
+/* 2-column list to fit on 1 printed page */
+.kushtet-list{margin:0;padding:0;list-style:none;
+  columns:2;column-gap:28px;}
+@media(max-width:700px){.kushtet-list{columns:1;}}
+.kushtet-list li{display:flex;gap:10px;align-items:flex-start;
+  padding:9px 0;border-bottom:1px solid #f3f4f6;
+  font-size:12px;color:#1f2937;line-height:1.6;
+  break-inside:avoid;-webkit-column-break-inside:avoid;}
+.kushtet-list li:last-child{border-bottom:none;}
+.kushtet-num{min-width:24px;height:24px;background:#111;color:#fff;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+  flex-shrink:0;margin-top:2px;}
+.kushtet-list li:last-child .kushtet-num{background:#dc2626;}
+
+/* PRINT */
+@media print {
+  .adm-sidebar,.adm-topbar,.adm-burger,.adm-overlay,
+  .cv-acts,.cv-section-title{display:none!important;}
+  .adm-main{margin-left:0!important;}
+  .adm-content{padding:0!important;}
+  body{background:#fff!important;}
+
+  /* Kushtet: 1 faqe e printit */
+  .kushtet-doc{box-shadow:none!important;border:none!important;
+    padding:10px 0!important;margin:0!important;
+    page-break-after:always!important;break-after:page!important;}
+  .kushtet-list li{break-inside:avoid!important;-webkit-column-break-inside:avoid!important;}
+
+  /* Kontrata: faqja 2 */
+  #contract-printable{box-shadow:none!important;border:none!important;
+    padding:10px 0!important;margin:0!important;
+    page-break-before:always!important;break-before:page!important;}
+
+  /* Fshih gjuhët jo-aktive */
+  [data-lang]:not(.lang-active){display:none!important;}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ACTIONS + LANG SELECTOR -->
+<div class="cv-acts">
+  <a href="{{ url_for('admin_reservation_detail', reservation_id=r.id) }}" class="cv-btn cv-btn-back">← Rezervimi #{{ r.id }}</a>
+  <button onclick="window.print()" class="cv-btn cv-btn-print">🖨️ Printo Kontratën</button>
+
+  <div class="lang-selector">
+    <span>🌐</span>
+    <button class="lang-btn active" onclick="setLang('sq',this)">🇦🇱 SQ</button>
+    <button class="lang-btn"        onclick="setLang('en',this)">🇬🇧 EN</button>
+    <button class="lang-btn"        onclick="setLang('it',this)">🇮🇹 IT</button>
+  </div>
+</div>
+
+<script>
+function setLang(lang, btn) {
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('[data-lang]').forEach(el => {
+    const active = el.dataset.lang === lang;
+    el.classList.toggle('lang-active', active);
+    el.style.display = active ? '' : 'none';
+  });
+}
+document.addEventListener('DOMContentLoaded', () => setLang('sq', document.querySelector('.lang-btn.active')));
+</script>
+
+<!-- ═══ FAQJA 1 — KUSHTET ═══ -->
+<div class="cv-section-title" style="margin-bottom:18px;">
+  <div class="accent"></div>
+  <span data-lang="sq" class="lang-active">Faqja 1 — Kushtet e Kontratës</span>
+  <span data-lang="en" style="display:none">Page 1 — Terms &amp; Conditions</span>
+  <span data-lang="it" style="display:none">Pagina 1 — Condizioni del Contratto</span>
+</div>
+
+<!-- KUSHTET SQ -->
+<div class="kushtet-doc" data-lang="sq" class="lang-active">
+  <div class="kushtet-title">Kushtet e Kontratës</div>
+  <div class="kushtet-subtitle">Contract Terms &amp; Conditions · Condizioni del Contratto</div>
+  <ul class="kushtet-list">
+    <li><div class="kushtet-num">1</div><span>Koha minimale e marrjes me qera është <strong>1 ditë</strong> dhe çdo orë me vonesë në dorëzimin e makinës paguhet <strong>1/3 e qerasë të një dite</strong>.</span></li>
+    <li><div class="kushtet-num">2</div><span>Qeramarrësi është i detyruar të paguajë të gjithë shumën e shkruar në kontratë pavarësisht se për arsye të ndryshme ai nuk përdor makinën.</span></li>
+    <li><div class="kushtet-num">3</div><span>Qeramarrësi e merr makinën në gjendje të mirë dhe është i detyruar ta kthejë atë në gjendjen që e mori me të gjitha pajisjet e saj.</span></li>
+    <li><div class="kushtet-num">4</div><span>Qeramarrësi duhet të marrë menjëherë në telefon në rast aksidenti ose prishje të makinës dhe në raste fajësie, paguan shpenzimet e kthimit të makinës mbrapsht me <strong>karrotrec</strong>.</span></li>
+    <li><div class="kushtet-num">5</div><span>Qeramarrësi është përgjegjës për makinën dhe do të dëmshpërblejë çdo defekt ose dëmtim që i shkaktohet për faj të tij, gjithashtu dhe <strong>dëmtimet në pjesën e poshtme</strong> ose <strong>shkatërrimet e gomave</strong>.</span></li>
+    <li><div class="kushtet-num">6</div><span>Ndalohet përdorimi i makinës për çdo qëllim tjetër, përveç atij të shkruar në lejen e qarkullimit.</span></li>
+    <li><div class="kushtet-num">7</div><span>Në çmimin e një dite përfshihen <strong>100 km</strong>. Çdo kilometër i shtuar paguhet <strong>0.15 Euro/km</strong>.</span></li>
+    <li><div class="kushtet-num">8</div><span>Makinat janë të siguruara me <strong>siguracion basic</strong>.</span></li>
+    <li><div class="kushtet-num">9</div><span>Ndalohet drejtimi i makinës nga persona të tjerë që <strong>nuk janë shkruar në kontratë</strong>.</span></li>
+    <li><div class="kushtet-num">10</div><span>Për çdo shkelje të ligjit të qarkullimit rrugor ju paguani çdo lloj gjobe dhe mbani përgjegjësi për çdo detyrim ligjor.</span></li>
+    <li><div class="kushtet-num">11</div><span><strong>Full Kasko</strong> është e vlefshme vetëm në rast aksidenti midis dy mjeteve. <strong>Dëmtimet në pjesën e poshtme të makinës dhe shkatërrimet e gomave nuk mbulohen nga asnjë sigurim.</strong></span></li>
+  </ul>
+</div>
+
+<!-- KUSHTET EN -->
+<div class="kushtet-doc" data-lang="en" style="display:none">
+  <div class="kushtet-title">Terms &amp; Conditions</div>
+  <div class="kushtet-subtitle">Rental Agreement · Kontrata e Qerasë · Contratto di Noleggio</div>
+  <ul class="kushtet-list">
+    <li><div class="kushtet-num">1</div><span>The minimum rental period is <strong>1 day</strong>. Each hour of late return is charged at <strong>1/3 of the daily rate</strong>.</span></li>
+    <li><div class="kushtet-num">2</div><span>The renter is obliged to pay the full amount stated in the contract regardless of whether the vehicle is used.</span></li>
+    <li><div class="kushtet-num">3</div><span>The renter receives the vehicle in good condition and must return it in the same condition with all its equipment.</span></li>
+    <li><div class="kushtet-num">4</div><span>The renter must call us immediately in case of accident or breakdown. If at fault, the renter covers the towing cost with a <strong>tow truck</strong>.</span></li>
+    <li><div class="kushtet-num">5</div><span>The renter is responsible for any damage caused by their fault, including <strong>underbody damage</strong> and <strong>tyre damage</strong>.</span></li>
+    <li><div class="kushtet-num">6</div><span>The vehicle may not be used for any purpose other than that stated in the registration certificate.</span></li>
+    <li><div class="kushtet-num">7</div><span>The daily price includes <strong>100 km</strong>. Each additional kilometre is charged at <strong>€0.15/km</strong>.</span></li>
+    <li><div class="kushtet-num">8</div><span>Vehicles are covered by <strong>basic insurance</strong>.</span></li>
+    <li><div class="kushtet-num">9</div><span>Driving by persons <strong>not listed in the contract</strong> is strictly prohibited.</span></li>
+    <li><div class="kushtet-num">10</div><span>The renter is liable for all traffic fines and any legal obligations arising from road traffic violations.</span></li>
+    <li><div class="kushtet-num">11</div><span><strong>Full Casco</strong> is valid only for accidents between two vehicles. <strong>Underbody and tyre damage are not covered by any insurance.</strong></span></li>
+  </ul>
+</div>
+
+<!-- KUSHTET IT -->
+<div class="kushtet-doc" data-lang="it" style="display:none">
+  <div class="kushtet-title">Condizioni del Contratto</div>
+  <div class="kushtet-subtitle">Contratto di Noleggio · Rental Agreement · Kontrata e Qerasë</div>
+  <ul class="kushtet-list">
+    <li><div class="kushtet-num">1</div><span>Il periodo minimo di noleggio è <strong>1 giorno</strong>. Ogni ora di ritardo viene addebitata a <strong>1/3 del canone giornaliero</strong>.</span></li>
+    <li><div class="kushtet-num">2</div><span>Il locatario è tenuto a pagare l'intero importo del contratto indipendentemente dall'uso effettivo del veicolo.</span></li>
+    <li><div class="kushtet-num">3</div><span>Il locatario riceve il veicolo in buone condizioni e deve restituirlo nelle stesse condizioni con tutti gli accessori.</span></li>
+    <li><div class="kushtet-num">4</div><span>Il locatario deve contattarci immediatamente in caso di incidente o guasto. Se responsabile, sostiene le spese di traino con <strong>carro attrezzi</strong>.</span></li>
+    <li><div class="kushtet-num">5</div><span>Il locatario è responsabile di qualsiasi danno causato per sua colpa, inclusi i <strong>danni al sottoscocca</strong> e i <strong>danni ai pneumatici</strong>.</span></li>
+    <li><div class="kushtet-num">6</div><span>È vietato utilizzare il veicolo per scopi diversi da quelli indicati nel libretto di circolazione.</span></li>
+    <li><div class="kushtet-num">7</div><span>Il prezzo giornaliero include <strong>100 km</strong>. Ogni km aggiuntivo viene addebitato a <strong>€0,15/km</strong>.</span></li>
+    <li><div class="kushtet-num">8</div><span>I veicoli sono coperti da <strong>assicurazione base</strong>.</span></li>
+    <li><div class="kushtet-num">9</div><span>È vietata la guida da parte di persone <strong>non indicate nel contratto</strong>.</span></li>
+    <li><div class="kushtet-num">10</div><span>Il locatario è responsabile di tutte le sanzioni e obblighi legali derivanti da violazioni del codice della strada.</span></li>
+    <li><div class="kushtet-num">11</div><span>La <strong>Full Casco</strong> è valida solo in caso di incidente tra due veicoli. <strong>I danni al sottoscocca e ai pneumatici non sono coperti da alcuna assicurazione.</strong></span></li>
+  </ul>
+</div>
+
+<!-- ═══ FAQJA 2 — KONTRATA ═══ -->
+<div class="cv-section-title" style="margin-bottom:18px;">
+  <div class="accent" style="background:#16a34a;"></div>
+  <span data-lang="sq" class="lang-active">Faqja 2 — Kontrata e Plotësuar</span>
+  <span data-lang="en" style="display:none">Page 2 — Completed Contract</span>
+  <span data-lang="it" style="display:none">Pagina 2 — Contratto Completato</span>
+</div>
+
+<div class="contract-doc" id="contract-printable">
+
+  <!-- HEADER -->
+  <div class="ct-header">
+    <div class="ct-logo-block">
+      <div class="ct-logo-box">
+        <img src="{{ url_for('static', filename='images/logo .png') }}" alt="Rental 13">
+      </div>
+      <div>
+        <div class="ct-logo-name">Rental 13</div>
+        <div class="ct-logo-sub" data-lang="sq" class="lang-active">Autorizim &amp; Kontratë Qeramarrje</div>
+        <div class="ct-logo-sub" data-lang="en" style="display:none">Authorisation &amp; Rental Agreement</div>
+        <div class="ct-logo-sub" data-lang="it" style="display:none">Autorizzazione &amp; Contratto di Noleggio</div>
+        <div class="ct-logo-sub" style="margin-top:1px;">Rental Agreement</div>
+      </div>
+    </div>
+    <div class="ct-doc-title">
+      <h2 data-lang="sq" class="lang-active">Kontratë Qeraje</h2>
+      <h2 data-lang="en" style="display:none">Rental Agreement</h2>
+      <h2 data-lang="it" style="display:none">Contratto di Noleggio</h2>
+      <p>Rental Agreement / Contratto di Noleggio</p>
+      <div class="ct-doc-nr">Nr. {{ r.id }}</div>
+    </div>
+  </div>
+
+  <!-- AGENCY BAR -->
+  <div class="ct-agency-bar">
+    <div>
+      <div class="ab-label">
+        <span data-lang="sq" class="lang-active">Agjencia / Agency</span>
+        <span data-lang="en" style="display:none">Agency</span>
+        <span data-lang="it" style="display:none">Agenzia</span>
+      </div>
+      <div class="ab-val">Rental 13</div>
+    </div>
+    <div>
+      <div class="ab-label">
+        <span data-lang="sq" class="lang-active">Adresa / Address</span>
+        <span data-lang="en" style="display:none">Address</span>
+        <span data-lang="it" style="display:none">Indirizzo</span>
+      </div>
+      <div class="ab-val">Durrës, Albania</div>
+    </div>
+    <div>
+      <div class="ab-label">Celular / WhatsApp</div>
+      <div class="ab-val">+355 69 XXX XXXX</div>
+    </div>
+  </div>
+
+  <!-- KLIENTI + ORARI -->
+  <div class="ct-cols">
+    <div class="ct-box">
+      <div class="ct-box-head">
+        <span data-lang="sq" class="lang-active">Qiramarrësi / Renter</span>
+        <span data-lang="en" style="display:none">Renter / Customer</span>
+        <span data-lang="it" style="display:none">Locatario / Cliente</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Emri i Plotë</span>
+          <span data-lang="en" style="display:none">Full Name</span>
+          <span data-lang="it" style="display:none">Nome Completo</span>
+        </span>
+        <span class="ct-fv">{{ r.first_name }} {{ r.last_name }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Data Lindjes</span>
+          <span data-lang="en" style="display:none">Date of Birth</span>
+          <span data-lang="it" style="display:none">Data di Nascita</span>
+        </span>
+        <span class="ct-fv"></span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Telefon</span>
+          <span data-lang="en" style="display:none">Phone</span>
+          <span data-lang="it" style="display:none">Telefono</span>
+        </span>
+        <span class="ct-fv ct-fv-blue">{{ r.phone or '' }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">Email</span>
+        <span class="ct-fv ct-fv-blue" style="font-size:11px;">{{ r.email or '' }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Nr. Patentë</span>
+          <span data-lang="en" style="display:none">License No.</span>
+          <span data-lang="it" style="display:none">N. Patente</span>
+        </span>
+        <span class="ct-fv">{{ r.license_number or '' }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Mosha</span>
+          <span data-lang="en" style="display:none">Age</span>
+          <span data-lang="it" style="display:none">Età</span>
+        </span>
+        <span class="ct-fv">{{ r.driver_age or '' }}{% if r.driver_age %}
+          <span data-lang="sq" class="lang-active"> vjeç</span>
+          <span data-lang="en" style="display:none"> yrs</span>
+          <span data-lang="it" style="display:none"> anni</span>
+        {% endif %}</span>
+      </div>
+    </div>
+
+    <div class="ct-box">
+      <div class="ct-box-head">
+        <span data-lang="sq" class="lang-active">Orari &amp; Lokacioni</span>
+        <span data-lang="en" style="display:none">Schedule &amp; Location</span>
+        <span data-lang="it" style="display:none">Orario &amp; Posizione</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Data Marrjes</span>
+          <span data-lang="en" style="display:none">Pickup Date</span>
+          <span data-lang="it" style="display:none">Data di Ritiro</span>
+        </span>
+        <span class="ct-fv ct-fv-blue">{{ r.start_date }}{% if r.pickup_time %} · {{ r.pickup_time }}{% endif %}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Data Dorëzimit</span>
+          <span data-lang="en" style="display:none">Drop-off Date</span>
+          <span data-lang="it" style="display:none">Data di Consegna</span>
+        </span>
+        <span class="ct-fv ct-fv-blue">{{ r.end_date }}{% if r.dropoff_time %} · {{ r.dropoff_time }}{% endif %}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Vendi Marrjes</span>
+          <span data-lang="en" style="display:none">Pickup Location</span>
+          <span data-lang="it" style="display:none">Luogo di Ritiro</span>
+        </span>
+        <span class="ct-fv">{{ r.pickup_location or '' }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Vendi Dorëzimit</span>
+          <span data-lang="en" style="display:none">Drop-off Location</span>
+          <span data-lang="it" style="display:none">Luogo di Consegna</span>
+        </span>
+        <span class="ct-fv">{{ r.dropoff_location or '' }}</span>
+      </div>
+      <div class="ct-field">
+        <span class="ct-fk">
+          <span data-lang="sq" class="lang-active">Numër Ditësh</span>
+          <span data-lang="en" style="display:none">Number of Days</span>
+          <span data-lang="it" style="display:none">Numero di Giorni</span>
+        </span>
+        <span class="ct-fv ct-fv-blue">{{ days }}
+          <span data-lang="sq" class="lang-active"> ditë</span>
+          <span data-lang="en" style="display:none"> days</span>
+          <span data-lang="it" style="display:none"> giorni</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAKINA -->
+  <div class="ct-car-section">
+    <div class="ct-car-head">
+      <span data-lang="sq" class="lang-active">Automjeti / Vehicle</span>
+      <span data-lang="en" style="display:none">Vehicle / Car</span>
+      <span data-lang="it" style="display:none">Veicolo / Auto</span>
+    </div>
+    <div class="ct-car-body">
+      <div>
+        <svg viewBox="0 0 180 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="38" width="140" height="40" rx="8" fill="#f3f4f6" stroke="#374151" stroke-width="2"/>
+          <path d="M55 38 Q60 18 80 14 L100 14 Q120 14 125 38Z" fill="#f3f4f6" stroke="#374151" stroke-width="2"/>
+          <path d="M60 36 Q63 22 78 18 L95 18 Q108 18 118 36Z" fill="#bfdbfe" stroke="#93c5fd" stroke-width="1"/>
+          <circle cx="48" cy="78" r="14" fill="#374151" stroke="#111" stroke-width="2"/>
+          <circle cx="48" cy="78" r="7" fill="#9ca3af"/>
+          <circle cx="132" cy="78" r="14" fill="#374151" stroke="#111" stroke-width="2"/>
+          <circle cx="132" cy="78" r="7" fill="#9ca3af"/>
+          <rect x="155" y="44" width="6" height="10" rx="2" fill="#fbbf24" stroke="#d97706" stroke-width="1"/>
+          <rect x="19" y="44" width="6" height="10" rx="2" fill="#ef4444" stroke="#dc2626" stroke-width="1"/>
+          <text x="90" y="32" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">3</text>
+          <text x="90" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">1</text>
+          <text x="25" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">5</text>
+          <text x="155" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">2</text>
+          <text x="38" y="92" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">6</text>
+          <text x="140" y="92" text-anchor="middle" font-size="8" fill="#6b7280" font-weight="600">8</text>
+        </svg>
+        <div class="ct-fuel-bar" style="margin-top:10px;">
+          <span style="font-size:10px;color:#9ca3af;">E</span>
+          <div>
+            <div class="fuel-track"><div class="fuel-fill" style="width:{{ fuel_pct }}%;"></div></div>
+            <div class="fuel-labels"><span>E</span><span>1/4</span><span>1/2</span><span>3/4</span><span>F</span></div>
+          </div>
+          <span style="font-size:10px;color:#9ca3af;">F</span>
+        </div>
+      </div>
+      <div class="ct-car-fields">
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Makina</span>
+            <span data-lang="en" style="display:none">Car</span>
+            <span data-lang="it" style="display:none">Auto</span>
+          </span>
+          <span class="ct-fv">{{ r.brand }} {{ r.model }}</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Targa</span>
+            <span data-lang="en" style="display:none">Plate</span>
+            <span data-lang="it" style="display:none">Targa</span>
+          </span>
+          <span class="ct-fv">{{ r.plate or '' }}</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Km Dalje</span>
+            <span data-lang="en" style="display:none">Km Out</span>
+            <span data-lang="it" style="display:none">Km Uscita</span>
+          </span>
+          <span class="ct-fv">{{ r.km_out or '' }}</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Km Kthim</span>
+            <span data-lang="en" style="display:none">Km Return</span>
+            <span data-lang="it" style="display:none">Km Rientro</span>
+          </span>
+          <span class="ct-fv">{{ r.km_in or '' }}</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Çmimi / Ditë</span>
+            <span data-lang="en" style="display:none">Price / Day</span>
+            <span data-lang="it" style="display:none">Prezzo / Giorno</span>
+          </span>
+          <span class="ct-fv ct-fv-blue">{{ (car_total / days)|round(0)|int }} LEK</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Ditë × Çmim</span>
+            <span data-lang="en" style="display:none">Days × Price</span>
+            <span data-lang="it" style="display:none">Giorni × Prezzo</span>
+          </span>
+          <span class="ct-fv">{{ days }} × {{ (car_total / days)|round(0)|int }}</span>
+        </div>
+        <div class="ct-field" style="border:none;padding:4px 0;">
+          <span class="ct-fk">
+            <span data-lang="sq" class="lang-active">Depozita</span>
+            <span data-lang="en" style="display:none">Deposit</span>
+            <span data-lang="it" style="display:none">Deposito</span>
+          </span>
+          <span class="ct-fv">{{ r.deposit_amount or '' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGURIMET -->
+  <div class="ct-ins-row">
+    {% set svc_names = r.services_parsed | map(attribute='name') | map('lower') | list if r.services_parsed else [] %}
+    <div class="ct-ins-box {% if 'basic' in svc_names|join(' ') %}active{% endif %}">
+      <div class="ct-ins-check">{% if 'basic' in svc_names|join(' ') %}✓{% endif %}</div>
+      Insurance Basic
+    </div>
+    <div class="ct-ins-box {% if 'middle' in svc_names|join(' ') %}active{% endif %}">
+      <div class="ct-ins-check">{% if 'middle' in svc_names|join(' ') %}✓{% endif %}</div>
+      Insurance Middle
+    </div>
+    <div class="ct-ins-box {% if 'cdw' in svc_names|join(' ') %}active{% endif %}">
+      <div class="ct-ins-check">{% if 'cdw' in svc_names|join(' ') %}✓{% endif %}</div>
+      CDW
+    </div>
+    <div class="ct-ins-box {% if 'full' in svc_names|join(' ') or 'kasko' in svc_names|join(' ') %}active{% endif %}">
+      <div class="ct-ins-check">{% if 'full' in svc_names|join(' ') or 'kasko' in svc_names|join(' ') %}✓{% endif %}</div>
+      Full Kasko
+    </div>
+  </div>
+
+  <!-- TABELA FINANCIARE -->
+  <table class="ct-fin-table">
+    <thead><tr>
+      <th>
+        <span data-lang="sq" class="lang-active">Përshkrimi</span>
+        <span data-lang="en" style="display:none">Description</span>
+        <span data-lang="it" style="display:none">Descrizione</span>
+      </th>
+      <th class="td-r">
+        <span data-lang="sq" class="lang-active">Çmimi/Ditë</span>
+        <span data-lang="en" style="display:none">Price/Day</span>
+        <span data-lang="it" style="display:none">Prezzo/Gg</span>
+      </th>
+      <th class="td-r">
+        <span data-lang="sq" class="lang-active">Ditë</span>
+        <span data-lang="en" style="display:none">Days</span>
+        <span data-lang="it" style="display:none">Giorni</span>
+      </th>
+      <th class="td-r">Total</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>{{ r.brand }} {{ r.model }} —
+          <span data-lang="sq" class="lang-active">Qira</span>
+          <span data-lang="en" style="display:none">Rental</span>
+          <span data-lang="it" style="display:none">Noleggio</span>
+        </td>
+        <td class="td-r td-blue">{{ (car_total / days)|round(0)|int }} LEK</td>
+        <td class="td-r">{{ days }}</td>
+        <td class="td-r td-green">{{ car_total|round(0)|int }} LEK</td>
+      </tr>
+      {% for s in r.services_parsed %}
+      <tr>
+        <td>{{ s.get('name','—') }}</td>
+        <td class="td-r td-blue">{{ (s.get('price',0)|float * 100)|round(0)|int }} LEK</td>
+        <td class="td-r">{% if s.get('is_onetime') %}1×{% else %}{{ days }}{% endif %}</td>
+        <td class="td-r td-green">{{ (s.get('total',0)|float * 100)|round(0)|int }} LEK</td>
+      </tr>
+      {% endfor %}
+      {% for e in extras_display %}
+      <tr>
+        <td>{{ e.name }}</td>
+        <td class="td-r td-blue">{{ e.price|round(0)|int }} LEK</td>
+        <td class="td-r">{% if e.per_day %}{{ e.days }}{% else %}1×{% endif %}</td>
+        <td class="td-r td-green">{{ e.total|round(0)|int }} LEK</td>
+      </tr>
+      {% endfor %}
+      {% if loc_fee > 0 %}
+      <tr>
+        <td>
+          <span data-lang="sq" class="lang-active">Tarifa Lokacionit</span>
+          <span data-lang="en" style="display:none">Location Fee</span>
+          <span data-lang="it" style="display:none">Tariffa Posizione</span>
+        </td>
+        <td class="td-r" colspan="2" style="color:#d97706;"></td>
+        <td class="td-r" style="color:#d97706;font-weight:700;">{{ loc_fee|round(0)|int }} LEK</td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  <!-- TOTAL -->
+  <div class="ct-total-bar">
+    <span class="ct-total-lbl">
+      <span data-lang="sq" class="lang-active">// Shuma Totale</span>
+      <span data-lang="en" style="display:none">// Total Payment</span>
+      <span data-lang="it" style="display:none">// Importo Totale</span>
+    </span>
+    <span class="ct-total-val">
+      {% if r.total_price %}{{ (r.total_price|float)|round(0)|int }}{% else %}{{ grand_total|round(0)|int }}{% endif %} LEK
+    </span>
+  </div>
+
+  <!-- PAGESA -->
+  <div class="ct-payment-row">
+    {% set pt = r.payment_type or '' %}
+    <div class="ct-pay-box {% if pt == 'cash' %}active{% endif %}">
+      <div class="ct-pay-label">💵
+        <span data-lang="sq" class="lang-active">Paguar Cash</span>
+        <span data-lang="en" style="display:none">Paid Cash</span>
+        <span data-lang="it" style="display:none">Pagato Contanti</span>
+      </div>
+      <div class="ct-pay-val">{% if pt == 'cash' %}{% if r.total_price %}{{ (r.total_price|float)|round(0)|int }}{% else %}{{ grand_total|round(0)|int }}{% endif %} LEK{% else %}—{% endif %}</div>
+    </div>
+    <div class="ct-pay-box {% if pt == 'full' %}active{% endif %}">
+      <div class="ct-pay-label">💳
+        <span data-lang="sq" class="lang-active">Kartë Krediti</span>
+        <span data-lang="en" style="display:none">Credit Card</span>
+        <span data-lang="it" style="display:none">Carta di Credito</span>
+      </div>
+      <div class="ct-pay-val">{% if pt == 'full' %}{% if r.total_price %}{{ (r.total_price|float)|round(0)|int }}{% else %}{{ grand_total|round(0)|int }}{% endif %} LEK{% else %}—{% endif %}</div>
+    </div>
+    <div class="ct-pay-box {% if pt == 'deposit' %}active{% endif %}">
+      <div class="ct-pay-label">🔖
+        <span data-lang="sq" class="lang-active">Depozitë 15%</span>
+        <span data-lang="en" style="display:none">Deposit 15%</span>
+        <span data-lang="it" style="display:none">Caparra 15%</span>
+      </div>
+      <div class="ct-pay-val">{% if pt == 'deposit' %}{{ (grand_total * 0.15)|round(0)|int }} LEK{% else %}—{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- DEKLARATA -->
+  <div class="ct-decl">
+    <span data-lang="sq" class="lang-active">Lexova kushtet e kontratës që shkruhen në të dyja faqet dhe jam plotësisht dakort. Deklaroj se të gjitha të dhënat që ju kam dhënë më sipër janë plotësisht të vërteta.</span>
+    <span data-lang="en" style="display:none">I have read the conditions on both pages of this contract and I fully agree. I declare that all information I have provided is absolutely true.</span>
+    <span data-lang="it" style="display:none">Ho letto le condizioni su entrambe le pagine del presente contratto e le accetto completamente. Dichiaro che tutte le informazioni fornite sono assolutamente veritiere.</span>
+  </div>
+
+  <!-- FIRMAT -->
+  <div class="ct-sigs">
+    <div class="ct-sig-box">
+      <div class="ct-sig-label">
+        <span data-lang="sq" class="lang-active">Firma e Qiramarrësit / Renter's Signature</span>
+        <span data-lang="en" style="display:none">Renter's Signature</span>
+        <span data-lang="it" style="display:none">Firma del Locatario</span>
+      </div>
+      <div class="ct-sig-line"></div>
+      <div class="ct-sig-sub">{{ r.first_name }} {{ r.last_name }}</div>
+    </div>
+    <div class="ct-sig-box">
+      <div class="ct-sig-label">
+        <span data-lang="sq" class="lang-active">Kontrata u lëshwa nga / Agreement closed by</span>
+        <span data-lang="en" style="display:none">Agreement issued by</span>
+        <span data-lang="it" style="display:none">Contratto emesso da</span>
+      </div>
+      <div class="ct-sig-line"></div>
+      <div class="ct-sig-sub">Rental 13 — Staff</div>
+    </div>
+  </div>
+
+</div><!-- end contract-doc -->
+
+{% endblock %}

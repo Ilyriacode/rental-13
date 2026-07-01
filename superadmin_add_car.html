@@ -1,0 +1,41 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Shto Makinë{% endblock %}
+{% block page_title %}➕ Shto Makinë të Re{% endblock %}
+{% block content %}
+<div style="margin-bottom:16px">
+  <a href="/superadmin/fleet" class="sa-btn btn-ghost btn-sm">← Fleet</a>
+</div>
+<div class="sa-card" style="max-width:640px">
+  <form method="POST" enctype="multipart/form-data">
+    <div class="sa-form-row">
+      <div class="sa-field"><label>Marka *</label><input type="text" name="brand" placeholder="BMW" required></div>
+      <div class="sa-field"><label>Modeli *</label><input type="text" name="model" placeholder="X5" required></div>
+      <div class="sa-field"><label>Viti *</label><input type="number" name="year" placeholder="2023" min="2000" max="2026" required></div>
+      <div class="sa-field"><label>Çmimi / Ditë (LEK) *</label><input type="number" name="price_per_day" placeholder="5000" step="1" required></div>
+      <div class="sa-field"><label>Transmisioni</label>
+        <select name="transmission"><option value="Manual">Manual</option><option value="Automatic">Automatic</option></select>
+      </div>
+      <div class="sa-field"><label>Karburanti</label>
+        <select name="fuel">
+          <option value="Benzinë">Benzinë</option><option value="Diesel">Diesel</option>
+          <option value="Elektrike">Elektrike</option><option value="Hibride">Hibride</option>
+        </select>
+      </div>
+      <div class="sa-field"><label>Ulëset</label><input type="number" name="seats" value="5" min="2" max="9"></div>
+      <div class="sa-field"><label>Targa</label><input type="text" name="plate" placeholder="p.sh. AA 123 BB" style="text-transform:uppercase;letter-spacing:0.05em;font-family:monospace;"></div>
+      <div class="sa-field"><label>Statusi</label>
+        <select name="status">
+          <option value="available">✅ Available</option>
+          <option value="rented">🔑 Rented</option>
+          <option value="maintenance">🔧 Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="sa-field"><label>Fotot</label><input type="file" name="photos" multiple accept="image/*"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="submit" class="sa-btn btn-orange">➕ Shto Makinën</button>
+      <a href="/superadmin/fleet" class="sa-btn btn-ghost">Anulo</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

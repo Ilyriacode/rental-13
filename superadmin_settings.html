@@ -1,0 +1,54 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Cilësimet{% endblock %}
+{% block page_title %}⚙️ Cilësimet e Sistemit{% endblock %}
+{% block content %}
+<div class="sa-grid-2">
+  <div class="sa-card">
+    <div class="sa-card-title">🖥️ Informacioni i Sistemit</div>
+    {% set rows = [('Sistemi','Rental 13 v1.0'),('Backend','Flask (Python)'),('Database','MySQL'),('Pagesa','Stripe ✓'),('Super Admin URL','/superadmin/dashboard')] %}
+    {% for k,v in rows %}
+    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border2);font-size:13px">
+      <span style="color:var(--muted)">{{ k }}</span>
+      <span style="font-weight:600;color:#fff">{{ v }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="sa-card">
+    <div class="sa-card-title">🔐 Kredencialet (.env)</div>
+    <div style="background:rgba(77,184,255,0.06);border:1px solid rgba(77,184,255,0.15);border-radius:8px;padding:14px;margin-bottom:14px;font-size:12px;color:var(--muted);line-height:1.7;font-family:monospace">
+      Ndrysho në <span style="color:var(--blue)">passw.env</span>:<br>
+      <span style="color:var(--green)">SUPERADMIN_USERNAME</span>=superadmin<br>
+      <span style="color:var(--green)">SUPERADMIN_PASSWORD</span>=***
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a href="/admin/dashboard" target="_blank" class="sa-btn btn-ghost">🔧 Admin Panel</a>
+      <a href="/login" target="_blank" class="sa-btn btn-ghost">👤 User Login</a>
+      <a href="/" target="_blank" class="sa-btn btn-orange">🌐 Shiko Website</a>
+    </div>
+  </div>
+
+  <div class="sa-card">
+    <div class="sa-card-title">🛡️ Siguria</div>
+    {% set sec = [('Session Auth ✓','Admin & Super Admin të ndara','green'),('Password Hashing ✓','Werkzeug bcrypt','green'),('Stripe Payments ✓','PCI-DSS Compliant','green'),('Rate Limiting','flask-limiter rekomandohet','yellow')] %}
+    {% for name,desc,color in sec %}
+    <div style="display:flex;align-items:center;gap:12px;padding:11px;background:rgba(0,0,0,0.2);border:1px solid var(--border2);border-radius:8px;margin-bottom:8px">
+      <span style="font-size:18px">{% if color=='green' %}✅{% else %}⚠️{% endif %}</span>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:{% if color=='green' %}var(--green){% else %}var(--yellow){% endif %}">{{ name }}</div>
+        <div style="font-size:11px;color:var(--muted)">{{ desc }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="sa-card">
+    <div class="sa-card-title">⚡ Lidhje të Shpejta</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      {% for name,url in [('📊 Dashboard','/superadmin/dashboard'),('📅 Rezervimet','/superadmin/reservations'),('🚗 Fleet','/superadmin/fleet'),('👥 Userat','/superadmin/users'),('📈 Statistika','/superadmin/statistics'),('💰 Financat','/superadmin/finance')] %}
+      <a href="{{ url }}" class="sa-btn btn-ghost" style="justify-content:flex-start">{{ name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

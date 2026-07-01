@@ -1,0 +1,64 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Financat{% endblock %}
+{% block page_title %}💰 Financat & Pagesat{% endblock %}
+{% block content %}
+
+<div class="sa-stats" style="margin-bottom:20px">
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-green">✅</div>
+    <div class="sa-stat-label">Paguar</div>
+    <div class="sa-stat-value" style="color:var(--green)">{{ (paid_total|float * 100)|int }} LEK</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-yellow">⏳</div>
+    <div class="sa-stat-label">Në Pritje</div>
+    <div class="sa-stat-value" style="color:var(--yellow)">{{ (pending_total|float * 100)|int }} LEK</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-red">❌</div>
+    <div class="sa-stat-label">Anuluar</div>
+    <div class="sa-stat-value" style="color:var(--red)">{{ (cancelled_total|float * 100)|int }} LEK</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-icon si-orange">💰</div>
+    <div class="sa-stat-label">Grand Total</div>
+    <div class="sa-stat-value" style="color:var(--orange)">{{ ((paid_total|float + pending_total|float) * 100)|int }} LEK</div>
+  </div>
+</div>
+
+<div class="sa-card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div class="sa-card-title" style="margin:0">Të gjitha Transaksionet</div>
+    <div style="display:flex;gap:8px">
+      <a href="/superadmin/finance/export-csv" class="sa-btn btn-green btn-sm">📥 Export CSV</a>
+    </div>
+  </div>
+  <div class="sa-table-wrap">
+    <table class="sa-table">
+      <thead>
+        <tr><th>INV #</th><th>Klienti</th><th>Makina</th><th>Periudha</th><th>Shuma</th><th>Statusi</th></tr>
+      </thead>
+      <tbody>
+      {% for p in payments %}
+      <tr>
+        <td style="font-family:monospace;color:var(--blue)">INV-{{ "%05d"|format(p.id) }}</td>
+        <td><strong style="color:#fff">{{ p.first_name }} {{ p.last_name }}</strong></td>
+        <td>{{ p.brand }} {{ p.model }}</td>
+        <td style="font-size:11px;color:var(--muted)">{{ p.start_date }} → {{ p.end_date }}</td>
+        <td style="font-weight:700;{% if p.status=='paid' %}color:var(--green){% elif p.status=='pending' %}color:var(--yellow){% else %}color:var(--muted){% endif %}">
+          {{ ((p.total_price or 0)|float * 100)|int }} LEK
+        </td>
+        <td><span class="badge b-{{ p.status or 'pending' }}">{{ (p.status or 'pending')|upper }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">Nuk ka transaksione</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}

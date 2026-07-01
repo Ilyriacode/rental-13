@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin Login — Rental 13</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo .png') }}">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f7fb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-wrap { width: 100%; max-width: 400px; padding: 20px; }
+
+    .logo-area { text-align: center; margin-bottom: 28px; }
+    .logo-area img { width: 160px; height: auto; margin-bottom: 10px; }
+    .logo-area h1 { color: #1a73e8; font-size: 24px; font-weight: 800; }
+    .logo-area p  { color: #555; font-size: 13px; margin-top: 4px; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #dde3ef;
+      border-radius: 16px;
+      padding: 32px 30px;
+    }
+
+    /* Step indicator */
+    .steps {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 24px;
+    }
+    .step-dot {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      border: 2px solid #dde3ef;
+      color: #aaa; background: #fff;
+      transition: all .2s;
+    }
+    .step-dot.done  { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+    .step-dot.active{ background: #fff; border-color: #1a73e8; color: #1a73e8; }
+    .step-line { flex: 1; height: 2px; background: #dde3ef; max-width: 60px; }
+    .step-line.done { background: #1a73e8; }
+    .step-label {
+      text-align: center; margin-bottom: 18px;
+    }
+    .step-label h3 { font-size: 15px; color: #1a1a2e; font-weight: 700; }
+    .step-label p  { font-size: 12px; color: #888; margin-top: 3px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; color: #aaa; font-size: 12px;
+      font-weight: 600; margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .form-group input {
+      width: 100%; padding: 12px 14px;
+      background: #f4f7fb; border: 1px solid #dde3ef;
+      border-radius: 8px; color: #1a1a2e; font-size: 14px;
+      transition: border .2s;
+    }
+    .form-group input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.08); }
+
+    /* TOTP code input */
+    .totp-input {
+      text-align: center !important;
+      font-size: 28px !important;
+      font-weight: 700 !important;
+      letter-spacing: 12px !important;
+      padding: 14px !important;
+      color: #1a73e8 !important;
+    }
+
+    .btn-login {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, #1a73e8, #0d47a1);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: opacity .2s; margin-top: 4px;
+    }
+    .btn-login:hover { opacity: 0.9; }
+
+    .error-msg {
+      background: #fef2f2; color: #dc2626;
+      border: 1px solid rgba(220,38,38,0.2); border-radius: 8px;
+      padding: 11px 14px; margin-bottom: 18px; font-size: 13px;
+    }
+
+    .info-box {
+      background: #eff6ff; color: #1a73e8;
+      border: 1px solid rgba(26,115,232,0.2); border-radius: 8px;
+      padding: 11px 14px; margin-bottom: 18px; font-size: 12px;
+      line-height: 1.6;
+    }
+    .info-box strong { display: block; margin-bottom: 3px; font-size: 13px; }
+
+    .back-link {
+      display: block; text-align: center;
+      margin-top: 18px; color: #888;
+      text-decoration: none; font-size: 12px;
+    }
+    .back-link:hover { color: #1a73e8; }
+
+    .setup-link {
+      display: block; text-align: center;
+      margin-top: 12px; color: #1a73e8;
+      text-decoration: none; font-size: 12px;
+      font-weight: 600;
+    }
+    .setup-link:hover { text-decoration: underline; }
+
+    @media(max-width:480px){
+      .login-wrap { padding:12px; }
+      .card { padding:22px 16px; border-radius:12px; }
+      .btn-login { font-size:14px; padding:12px; }
+      .form-group input { font-size:16px; } /* no zoom iOS */
+      .totp-input { font-size:22px !important; letter-spacing:8px !important; }
+      .logo-area img { width:120px; }
+      .logo-area h1 { font-size:20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+
+  <div class="logo-area">
+    <img src="{{ url_for('static', filename='images/logo .png') }}" alt="Rental 13">
+    <h1>Rental 13</h1>
+    <p>Super Admin Panel</p>
+  </div>
+
+  <div class="card">
+
+    <!-- STEP INDICATOR -->
+    <div class="steps">
+      <div class="step-dot {{ 'done' if step == 'totp' else 'active' }}">1</div>
+      <div class="step-line {{ 'done' if step == 'totp' else '' }}"></div>
+      <div class="step-dot {{ 'active' if step == 'totp' else '' }}">2</div>
+    </div>
+
+    {% if step == 'totp' %}
+    <!-- ─── STEP 2: TOTP ─── -->
+    <div class="step-label">
+      <h3>🔐 Kodi i Autentifikimit</h3>
+      <p>Hap Google Authenticator dhe shkruaj kodin</p>
+    </div>
+
+    {% if error %}
+    <div class="error-msg">❌ {{ error }}</div>
+    {% endif %}
+
+    <div class="info-box">
+      <strong>📱 Google Authenticator</strong>
+      Hap aplikacionin dhe shkruaj kodin 6-shifror për <strong>Rental13 SuperAdmin</strong>
+    </div>
+
+    <form method="POST">
+      <input type="hidden" name="step" value="totp">
+      <div class="form-group">
+        <label>Kodi 6-shifror</label>
+        <input class="totp-input" type="text" name="totp_code"
+          placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+          required autofocus autocomplete="one-time-code" inputmode="numeric">
+      </div>
+      <button type="submit" class="btn-login">✅ Verifiko Kodin</button>
+    </form>
+
+    <a href="/superadmin/login" class="back-link">← Kthehu dhe hyr sërish</a>
+    <a href="/superadmin/setup-2fa" class="setup-link">⚙️ Setup Google Authenticator</a>
+
+    {% else %}
+    <!-- ─── STEP 1: CREDENTIALS ─── -->
+    <div class="step-label">
+      <h3>Hyr në Sistem</h3>
+      <p>Kredencialet e Super Admin</p>
+    </div>
+
+    {% if error %}
+    <div class="error-msg">❌ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST">
+      <input type="hidden" name="step" value="credentials">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="superadmin" required autofocus autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Fjalëkalimi</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-login">Vazhdo →</button>
+    </form>
+
+    <a href="{{ url_for('index') }}" class="back-link">← Kthehu te faqja kryesore</a>
+    <a href="/superadmin/setup-2fa" class="setup-link">⚙️ Setup Google Authenticator</a>
+    {% endif %}
+
+  </div>
+</div>
+</body>
+</html>

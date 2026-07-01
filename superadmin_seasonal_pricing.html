@@ -1,0 +1,303 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Çmimet Sezonale{% endblock %}
+{% block page_title %}🌞 Çmimet Sezonale{% endblock %}
+
+{% block head %}
+<style>
+@media(max-width:600px){
+  .sa-table-wrap{overflow-x:auto;}
+  .sa-table{min-width:480px;}
+  .sa-form-row{grid-template-columns:1fr!important;}
+}
+</style>
+<style>
+.cars-table { width:100%; border-collapse:collapse; }
+.cars-table th {
+  padding:10px 14px; font-size:10px; text-transform:uppercase;
+  letter-spacing:1.5px; color:var(--muted); font-weight:700;
+  text-align:left; border-bottom:1px solid var(--border);
+}
+.cars-table td {
+  padding:13px 14px; border-bottom:1px solid var(--border2);
+  vertical-align:middle;
+}
+.cars-table tbody tr:hover { background:rgba(255,107,0,.03); cursor:pointer; }
+
+.price-cell {
+  display:flex; flex-direction:column; gap:2px;
+}
+.price-val {
+  font-size:15px; font-weight:800;
+}
+.price-lbl {
+  font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;
+}
+.p-normal  { color:var(--blue); }
+.p-season  { color:var(--yellow); }
+.p-empty   { color:var(--muted); font-style:italic; font-size:12px; font-weight:400; }
+
+.edit-btn {
+  background:rgba(255,107,0,.12); border:1px solid rgba(255,107,0,.3);
+  color:var(--orange); border-radius:6px; padding:5px 12px;
+  font-size:11px; font-weight:700; cursor:pointer; transition:all .15s;
+}
+.edit-btn:hover { background:rgba(255,107,0,.22); }
+
+/* MODAL */
+.modal-ov {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.7); z-index:9999;
+  align-items:center; justify-content:center;
+}
+.modal-ov.open { display:flex; }
+.modal-box {
+  background:var(--card); border:1px solid var(--border2);
+  border-radius:16px; padding:28px 28px 24px; width:100%; max-width:460px;
+  box-shadow:0 24px 64px rgba(0,0,0,.6);
+  animation:su .2s ease;
+}
+@keyframes su { from{transform:translateY(16px);opacity:0} to{transform:none;opacity:1} }
+
+.modal-car-name { font-size:18px; font-weight:800; color:#fff; margin-bottom:4px; }
+.modal-sub      { font-size:12px; color:var(--muted); margin-bottom:22px; }
+
+.price-inputs {
+  display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;
+}
+.pi-group label {
+  display:block; font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:1px; margin-bottom:7px;
+}
+.pi-group label.lbl-normal  { color:var(--blue); }
+.pi-group label.lbl-season  { color:var(--yellow); }
+.pi-input {
+  width:100%; padding:12px 14px; border-radius:8px;
+  font-size:20px; font-weight:800; text-align:center;
+  border:2px solid var(--border2); background:var(--bg); color:#fff;
+  transition:border-color .2s;
+}
+.pi-input:focus     { outline:none; }
+.pi-input.inp-normal:focus  { border-color:var(--blue); }
+.pi-input.inp-season:focus  { border-color:var(--yellow); }
+.pi-input.inp-season        { color:var(--yellow); }
+.pi-sub { font-size:11px; color:var(--muted); margin-top:5px; text-align:center; }
+
+.modal-footer { display:flex; gap:10px; margin-top:20px; }
+.modal-footer button {
+  flex:1; padding:13px; border-radius:8px;
+  font-size:13px; font-weight:700; cursor:pointer; border:none;
+}
+.btn-sv { background:var(--orange); color:#fff; }
+.btn-sv:hover { background:var(--orange2); }
+.btn-cl { background:var(--border2); color:var(--text); }
+.btn-cl:hover { background:var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}<div class="sa-flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+{% endwith %}
+
+<!-- BANNER -->
+{% if active_rule %}
+<div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:12px;margin-bottom:20px;background:rgba(255,217,61,.1);border:1px solid rgba(255,217,61,.35);">
+  <span style="font-size:26px;">☀️</span>
+  <div>
+    <div style="font-weight:700;color:var(--yellow);font-size:15px;">SEZONI AKTIV TANI — {{ active_rule.name }}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px;">Çmimi sezonal aplikohet automatikisht për rezervimet brenda periudhës sezonale</div>
+  </div>
+  <span style="margin-left:auto;background:var(--yellow);color:#000;padding:5px 16px;border-radius:20px;font-size:12px;font-weight:800;">AKTIV</span>
+</div>
+{% else %}
+<div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:12px;margin-bottom:20px;background:rgba(77,184,255,.08);border:1px solid rgba(77,184,255,.2);">
+  <span style="font-size:26px;">❄️</span>
+  <div>
+    <div style="font-weight:700;color:var(--blue);font-size:15px;">JASHTË SEZONIT</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px;">{% if rules %}Sezoni konfiguruar — aktivizohet automatikisht sipas datave{% else %}Nuk ka sezon të konfiguruar{% endif %}</div>
+  </div>
+</div>
+{% endif %}
+
+<div style="background:rgba(255,107,0,.06);border:1px solid rgba(255,107,0,.15);border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:13px;color:var(--muted);">
+  💡 <strong style="color:#fff">Si funksionon:</strong>
+  Çdo makinë ka <strong style="color:var(--blue);">çmim normal</strong> dhe <strong style="color:var(--yellow);">çmim sezonal</strong>.
+  Kur klienti zgjedh data brenda sezonit, çmimi sezonal aplikohet automatikisht.
+  <strong style="color:var(--orange);">Kliko çdo makinë</strong> për të vendosur çmimet.
+</div>
+
+<!-- RREGULLAT SEZONALE -->
+{% if rules %}
+<div style="margin-bottom:20px;">
+  <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin-bottom:10px;">Periudha Sezonale</div>
+  {% for rule in rules %}
+  <div style="background:var(--card2);border:1px solid {{ 'rgba(255,217,61,.4)' if rule.is_active else 'var(--border2)' }};border-radius:12px;padding:14px 20px;margin-bottom:8px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div>{% if rule.is_active %}<span class="badge b-active">✅ Aktiv</span>{% else %}<span class="badge b-pending">⏸ Fik</span>{% endif %}</div>
+    <div style="flex:1;">
+      <div style="font-weight:700;color:#fff;font-size:14px;">{{ rule.name }}</div>
+      <div style="font-size:12px;color:var(--muted);">{{ months[rule.start_month] }} {{ rule.start_day }} → {{ months[rule.end_month] }} {{ rule.end_day }}</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <form method="POST" style="margin:0;"><input type="hidden" name="action" value="toggle_rule"><input type="hidden" name="rule_id" value="{{ rule.id }}"><button type="submit" class="sa-btn btn-sm {{ 'btn-ghost' if rule.is_active else 'btn-orange' }}">{{ '⏸ Fik' if rule.is_active else '▶ Ndiz' }}</button></form>
+      <form method="POST" style="margin:0;" onsubmit="return confirm('Fshi?')"><input type="hidden" name="action" value="delete_rule"><input type="hidden" name="rule_id" value="{{ rule.id }}"><button type="submit" class="sa-btn btn-red btn-sm">🗑</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- SHTO RREGULL -->
+<div class="sa-card" style="margin-bottom:24px;">
+  <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin-bottom:14px;">➕ Shto Periudhë Sezonale</div>
+  <form method="POST">
+    <input type="hidden" name="action" value="add_rule">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;align-items:end;">
+      <div class="sa-field"><label>Emri</label><input type="text" name="name" value="Sezoni Veror" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 12px;border-radius:7px;font-size:13px;width:100%;"></div>
+      <div class="sa-field"><label>Muj. Fillim</label><select name="start_month" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:7px;font-size:13px;width:100%;">{% for i in range(1,13) %}<option value="{{ i }}" {% if i==6 %}selected{% endif %}>{{ months[i] }}</option>{% endfor %}</select></div>
+      <div class="sa-field"><label>Dita Fill.</label><input type="number" name="start_day" value="1" min="1" max="31" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:7px;font-size:13px;width:100%;"></div>
+      <div class="sa-field"><label>Muj. Mbarim</label><select name="end_month" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:7px;font-size:13px;width:100%;">{% for i in range(1,13) %}<option value="{{ i }}" {% if i==9 %}selected{% endif %}>{{ months[i] }}</option>{% endfor %}</select></div>
+      <div class="sa-field"><label>Dita Mbar.</label><input type="number" name="end_day" value="30" min="1" max="31" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:9px 10px;border-radius:7px;font-size:13px;width:100%;"></div>
+    </div>
+    <div style="margin-top:10px;"><button type="submit" class="sa-btn btn-orange">➕ Shto Periudhën</button></div>
+  </form>
+</div>
+
+<!-- TABELA E MAKINAVE ME 2 ÇMIME -->
+{% if cars %}
+<div class="sa-card" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">🚗 Çmimet e Makinave</div>
+    <div style="font-size:12px;color:var(--muted);">Kliko çdo rresht për të ndryshuar çmimet</div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="cars-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Makina</th>
+          <th>Targa</th>
+          <th style="color:var(--blue);">💙 Çmimi Normal (LEK/ditë)</th>
+          <th style="color:var(--yellow);">☀️ Çmimi Sezonal (LEK/ditë)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for car in cars %}
+        <tr onclick="openModal({{ car.id }}, '{{ car.brand }} {{ car.model }}', {{ car.price_per_day_lek }}, {{ car.seasonal_price_lek or 0 }}, '{{ car.plate or '' }}')" title="Kliko për të ndryshuar çmimet">
+          <td style="color:var(--muted);font-size:12px;">#{{ car.id }}</td>
+          <td>
+            <div style="font-weight:700;color:#fff;font-size:14px;">{{ car.brand }} {{ car.model }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ car.year }}</div>
+          </td>
+          <td>
+            {% if car.plate %}
+              <span style="font-family:monospace;font-size:12px;font-weight:700;background:rgba(255,107,0,.15);color:var(--orange);padding:3px 9px;border-radius:5px;border:1px solid rgba(255,107,0,.3);letter-spacing:.08em;">{{ car.plate }}</span>
+            {% else %}
+              <span style="color:var(--muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="price-cell">
+              <div class="price-val p-normal">{{ car.price_per_day_lek }} LEK</div>
+              <div class="price-lbl">jashtë sezonit</div>
+            </div>
+          </td>
+          <td>
+            <div class="price-cell">
+              {% if car.seasonal_price_lek %}
+              <div class="price-val p-season">{{ car.seasonal_price_lek }} LEK</div>
+              <div class="price-lbl">në sezon</div>
+              {% else %}
+              <div class="p-empty">— pa çmim sezonal</div>
+              <div class="price-lbl">do përdoret çmimi normal</div>
+              {% endif %}
+            </div>
+          </td>
+          <td onclick="event.stopPropagation()">
+            <button class="edit-btn" onclick="openModal({{ car.id }}, '{{ car.brand }} {{ car.model }}', {{ car.price_per_day_lek }}, {{ car.seasonal_price_lek or 0 }}, '{{ car.plate or '' }}')">✏️ Edito</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- MODAL -->
+<div class="modal-ov" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-car-name" id="m-name">—</div>
+    <div class="modal-sub">Vendos çmimin normal dhe çmimin sezonal për këtë makinë</div>
+
+    <form method="POST" id="m-form">
+      <input type="hidden" name="action" value="update_car_price">
+      <input type="hidden" name="car_id" id="m-id">
+
+      <div class="price-inputs">
+        <div class="pi-group">
+          <label class="lbl-normal">💙 Çmimi Normal (LEK/ditë)</label>
+          <input type="number" name="normal_lek" id="m-normal"
+                 class="pi-input inp-normal" step="100" min="100"
+                 placeholder="p.sh. 3000">
+          <div class="pi-sub">Zbatohet jashtë sezonit</div>
+        </div>
+        <div class="pi-group">
+          <label class="lbl-season">☀️ Çmimi Sezonal (LEK/ditë)</label>
+          <input type="number" name="seasonal_lek" id="m-seasonal"
+                 class="pi-input inp-season" step="100" min="0"
+                 placeholder="p.sh. 4000">
+          <div class="pi-sub">Zbatohet në sezon</div>
+        </div>
+      </div>
+
+      <!-- Diff preview -->
+      <div style="padding:12px 14px;background:var(--bg);border-radius:8px;border:1px solid var(--border2);font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:var(--muted);">Diferenca sezonale:</span>
+        <span style="font-weight:800;" id="m-diff">—</span>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cl" onclick="closeModal()">Anulo</button>
+        <button type="submit" class="btn-sv">💾 Ruaj Çmimet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal(id, name, normal, seasonal, plate) {
+  document.getElementById('m-id').value      = id;
+  document.getElementById('m-name').textContent = name;
+  var sub = document.querySelector('.modal-sub');
+  if (plate) {
+    sub.innerHTML = '<span style="font-family:monospace;font-size:13px;font-weight:700;background:rgba(255,107,0,.15);color:var(--orange);padding:2px 9px;border-radius:5px;border:1px solid rgba(255,107,0,.3);letter-spacing:.08em;margin-right:8px;">' + plate + '</span>Vendos çmimin normal dhe çmimin sezonal';
+  } else {
+    sub.textContent = 'Vendos çmimin normal dhe çmimin sezonal për këtë makinë';
+  }
+  document.getElementById('m-normal').value  = normal || '';
+  document.getElementById('m-seasonal').value = seasonal || '';
+  updDiff();
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('m-normal').focus(), 80);
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+function updDiff() {
+  var n = parseFloat(document.getElementById('m-normal').value)   || 0;
+  var s = parseFloat(document.getElementById('m-seasonal').value) || 0;
+  var el = document.getElementById('m-diff');
+  if (!n || !s) { el.textContent = '—'; el.style.color='var(--muted)'; return; }
+  var diff = s - n;
+  var pct  = n > 0 ? ((diff/n)*100).toFixed(0) : 0;
+  var sign = diff >= 0 ? '+' : '';
+  el.textContent = sign + diff.toLocaleString('sq') + ' LEK (' + sign + pct + '%)';
+  el.style.color = diff > 0 ? 'var(--yellow)' : (diff < 0 ? 'var(--red)' : 'var(--muted)');
+}
+document.getElementById('m-normal').addEventListener('input', updDiff);
+document.getElementById('m-seasonal').addEventListener('input', updDiff);
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+</script>
+{% endblock %}

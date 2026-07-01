@@ -1,0 +1,237 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}📊 Dashboard{% endblock %}
+{% block head %}
+<style>
+.welcome-bar{background:linear-gradient(135deg,var(--card) 0%,var(--card2) 100%);border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.welcome-bar h2{font-size:17px;color:#fff;font-weight:600}
+.welcome-bar p{font-size:12px;color:var(--muted);margin-top:2px}
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap}
+.top-car{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border2)}
+.top-car:last-child{border-bottom:none}
+.top-car-rank{font-size:16px;width:28px;flex-shrink:0}
+.top-car-name{font-size:13px;font-weight:600;color:#fff}
+.top-car-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.top-car-bar{height:3px;background:var(--border2);border-radius:3px;margin-top:5px;overflow:hidden}
+.top-car-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:3px}
+.top-car-rev{margin-left:auto;font-size:13px;font-weight:700;color:var(--orange);flex-shrink:0}
+.recent-res-row td:nth-child(5){font-weight:700;color:var(--green)}
+.mini-stat{text-align:center;padding:14px;background:var(--card2);border-radius:10px}
+.mini-stat-val{font-size:22px;font-weight:700;color:#fff}
+.mini-stat-lbl{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:1px}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- WELCOME BAR -->
+<div class="welcome-bar">
+  <div>
+    <h2>Mirë se vini,  Admin 👋</h2>
+    <p id="current-time" style="font-family:monospace"></p>
+  </div>
+  <div class="quick-btns">
+    <a href="/superadmin/reservations?status=pending" class="sa-btn btn-orange">⏳ Pending ({{ pending_reservations }})</a>
+    <a href="/superadmin/fleet/add" class="sa-btn btn-ghost">➕ Shto Makinë</a>
+    <a href="/superadmin/finance" class="sa-btn btn-ghost">💰 Financat</a>
+  </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="sa-stats">
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-orange">🚗</div>
+    </div>
+    <div class="sa-stat-label">Makina Totale</div>
+    <div class="sa-stat-value">{{ total_cars }}</div>
+    <div class="sa-stat-sub">{{ available_cars }} të lira</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-blue">📅</div>
+    </div>
+    <div class="sa-stat-label">Rezervime Totale</div>
+    <div class="sa-stat-value">{{ total_reservations }}</div>
+    <div class="sa-stat-sub">{{ pending_reservations }} pending</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-purple">👥</div>
+    </div>
+    <div class="sa-stat-label">Përdorues</div>
+    <div class="sa-stat-value">{{ total_users }}</div>
+    <div class="sa-stat-sub">Të regjistruar</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-green">💰</div>
+    </div>
+    <div class="sa-stat-label">Të Ardhura</div>
+    <div class="sa-stat-value">{{ (total_revenue|float)|int }} LEK</div>
+    <div class="sa-stat-sub">Konfirmuara</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-yellow">🔑</div>
+    </div>
+    <div class="sa-stat-label">Makina të Zëna</div>
+    <div class="sa-stat-value">{{ total_cars - available_cars }}</div>
+    <div class="sa-stat-sub">Aktualisht</div>
+  </div>
+  <div class="sa-stat">
+    <div class="sa-stat-top">
+      <div class="sa-stat-icon si-red">📈</div>
+    </div>
+    <div class="sa-stat-label">Mesatare / Rez.</div>
+    <div class="sa-stat-value">{% if total_reservations > 0 %}{{ (total_revenue|float / total_reservations)|int }} LEK{% else %}0 LEK{% endif %}</div>
+    <div class="sa-stat-sub">Vlera mesatare</div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="sa-grid-73">
+  <div class="sa-card">
+    <div class="sa-card-title">📈 Të Ardhura Mujore (6 muaj)</div>
+    <div class="chart-box">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+  <div class="sa-card">
+    <div class="sa-card-title">🚗 Statusi Fleet</div>
+    <div class="chart-box-sm">
+      <canvas id="fleetChart"></canvas>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div class="mini-stat">
+        <div class="mini-stat-val" style="color:var(--green)">{{ available_cars }}</div>
+        <div class="mini-stat-lbl">Available</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-val" style="color:var(--yellow)">{{ total_cars - available_cars }}</div>
+        <div class="mini-stat-lbl">Të Zëna</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT + TOP CARS -->
+<div class="sa-grid-73">
+  <div class="sa-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div class="sa-card-title" style="margin:0">⏱ Rezervimet e Fundit</div>
+      <a href="/superadmin/reservations" class="sa-btn btn-ghost btn-sm">Shiko të gjitha →</a>
+    </div>
+    <div class="sa-table-wrap">
+      <table class="sa-table">
+        <thead><tr><th>#</th><th>Klienti</th><th>Makina</th><th>Periudha</th><th>Totali</th><th>Statusi</th><th></th></tr></thead>
+        <tbody>
+        {% for r in recent_reservations %}
+        <tr>
+          <td>#{{ r.id }}</td>
+          <td><strong style="color:#fff">{{ r.first_name }} {{ r.last_name }}</strong></td>
+          <td>{{ r.brand }} {{ r.model }}</td>
+          <td style="font-size:11px;color:var(--muted)">{{ r.start_date }} → {{ r.end_date }}</td>
+          <td style="font-weight:700;color:var(--green)">{{ ((r.total_price or 0)|float)|int }} LEK</td>
+          <td><span class="badge b-{{ r.status or 'pending' }}">{{ (r.status or 'pending')|upper }}</span></td>
+          <td>
+            <form method="POST" action="/superadmin/reservations/update/{{ r.id }}" style="display:inline">
+              <select name="status" onchange="this.form.submit()" style="background:var(--card2);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:5px;font-size:11px">
+                <option value="pending" {% if r.status=='pending' %}selected{% endif %}>Pending</option>
+                <option value="confirmed" {% if r.status=='confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="paid" {% if r.status=='paid' %}selected{% endif %}>Paid</option>
+                <option value="cancelled" {% if r.status=='cancelled' %}selected{% endif %}>Cancelled</option>
+              </select>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Nuk ka rezervime</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sa-card">
+    <div class="sa-card-title">🏆 Top Makinat</div>
+    {% set max_b = top_cars[0].bookings if top_cars and top_cars[0].bookings else 1 %}
+    {% for car in top_cars %}
+    <div class="top-car">
+      <div class="top-car-rank">{{ ['🥇','🥈','🥉','4️⃣','5️⃣'][loop.index0] }}</div>
+      <div style="flex:1;min-width:0">
+        <div class="top-car-name">{{ car.brand }} {{ car.model }}</div>
+        <div class="top-car-sub">{{ car.bookings }} rezervime</div>
+        <div class="top-car-bar">
+          <div class="top-car-fill" style="width:{{ ((car.bookings or 0) / max_b * 100)|int }}%"></div>
+        </div>
+      </div>
+      <div class="top-car-rev">{{ (car.revenue|float)|int }} LEK</div>
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">Nuk ka të dhëna</p>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+// Live clock
+setInterval(()=>{
+  const now = new Date();
+  document.getElementById('current-time').textContent = now.toLocaleDateString('sq-AL',{weekday:'long',year:'numeric',month:'long',day:'numeric'}) + ' · ' + now.toLocaleTimeString('sq-AL');
+},1000);
+
+// Revenue chart
+const monthly = {{ monthly_data|tojson }};
+new Chart(document.getElementById('revenueChart'),{
+  type:'bar',
+  data:{
+    labels: monthly.map(d=>d.month),
+    datasets:[{
+      label:'Të Ardhura (LEK)',
+      data: monthly.map(d=>parseFloat(d.revenue)||0),
+      backgroundColor:'rgba(255,107,0,0.7)',
+      borderColor:'#FF6B00',
+      borderRadius:6,borderWidth:0,
+    },{
+      label:'Rezervime',
+      data: monthly.map(d=>parseInt(d.count)||0),
+      backgroundColor:'rgba(77,184,255,0.5)',
+      borderColor:'#4db8ff',
+      borderRadius:6,borderWidth:0,
+      yAxisID:'y2',
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#3d4466',font:{size:11}}}},
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466',font:{size:11}}},
+      y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#3d4466',callback:v=>v+' LEK'}},
+      y2:{position:'right',grid:{display:false},ticks:{color:'#4db8ff',font:{size:10}}}
+    }
+  }
+});
+
+// Fleet donut
+const cs = {{ car_status|tojson }};
+new Chart(document.getElementById('fleetChart'),{
+  type:'doughnut',
+  data:{
+    labels:cs.map(s=>s.status||'available'),
+    datasets:[{
+      data:cs.map(s=>s.cnt),
+      backgroundColor:cs.map(s=>({'available':'#00e5a0','rented':'#ffd93d','maintenance':'#ff4d6d'}[s.status]||'#4db8ff')),
+      borderWidth:0,hoverOffset:6
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,cutout:'68%',
+    plugins:{legend:{position:'bottom',labels:{color:'#3d4466',font:{size:11},padding:12}}}
+  }
+});
+</script>
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}

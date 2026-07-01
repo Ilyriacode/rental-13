@@ -1,0 +1,265 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Njoftime{% endblock %}
+{% block page_title %}🔔 Njoftime{% endblock %}
+
+{% block content %}
+<style>
+  .notif-stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:28px; }
+  .notif-stat { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px 22px; min-width:100px; }
+  .notif-stat .lbl { font-size:0.58rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-bottom:6px; }
+  .notif-stat .val { font-size:1.8rem; font-weight:800; line-height:1; }
+  .v-total .val { color:#fff; }
+  .v-paid  .val { color:#4ade80; }
+  .v-cash  .val { color:#fb923c; }
+  .v-cancel .val { color:#f87171; }
+
+  /* Refresh bar */
+  .refresh-bar {
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:18px; font-size:11px; color:rgba(255,255,255,0.35);
+    font-weight:600; font-family:'JetBrains Mono',monospace;
+  }
+  .refresh-dot {
+    width:7px; height:7px; border-radius:50%; background:#4ade80;
+    animation: pdot 2s infinite; flex-shrink:0;
+  }
+  @keyframes pdot { 0%,100%{opacity:1} 50%{opacity:.2} }
+  .refresh-bar select {
+    padding:3px 8px; border:1px solid rgba(255,255,255,0.12);
+    border-radius:5px; background:rgba(255,255,255,0.06);
+    color:rgba(255,255,255,0.6); font-size:11px; font-weight:600;
+    cursor:pointer; font-family:inherit;
+  }
+  .refresh-bar select option { background:#1a1a2e; color:#fff; }
+  .refresh-flash { animation: flash 0.5s ease-out; }
+  @keyframes flash { 0%{opacity:.3} 100%{opacity:1} }
+
+  /* NEW badge */
+  .new-badge {
+    display:inline-flex; align-items:center;
+    padding:2px 7px; border-radius:20px;
+    background:rgba(74,222,128,.2); border:1px solid rgba(74,222,128,.4);
+    color:#4ade80; font-size:9px; font-weight:800;
+    letter-spacing:.08em; text-transform:uppercase;
+    margin-left:6px; animation: pulse-new 1.5s infinite;
+  }
+  @keyframes pulse-new { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  .ntw { border-radius:14px; border:1px solid rgba(255,255,255,0.08); overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.3); }
+  .nt { width:100%; border-collapse:collapse; }
+  .nt thead tr { background:rgba(255,255,255,0.04); border-bottom:1px solid rgba(255,255,255,0.08); }
+  .nt th { padding:12px 16px; text-align:left; font-size:0.58rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,0.3); white-space:nowrap; }
+  .nt td { padding:14px 16px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:middle; }
+  .nt tbody tr:last-child td { border-bottom:none; }
+  .nt tbody tr:hover { background:rgba(255,255,255,0.03); }
+  .nt tbody tr.row-new { background:rgba(74,222,128,0.04); }
+
+  .n-id { font-size:11px; color:rgba(255,255,255,0.25); font-weight:700; }
+  .n-name { font-size:13px; font-weight:700; color:#fff; }
+  .n-sub { font-size:11px; color:rgba(255,255,255,0.4); margin-top:3px; line-height:1.6; }
+  .n-car { font-size:13px; font-weight:600; color:rgba(255,255,255,0.8); }
+  .n-plate { display:inline-block; margin-top:4px; font-size:10px; font-weight:700; letter-spacing:.06em; background:rgba(255,107,0,.12); color:#fb923c; padding:1px 8px; border-radius:4px; border:1px solid rgba(255,107,0,.25); }
+  .n-date { font-size:12px; font-weight:600; color:#60a5fa; white-space:nowrap; }
+  .n-time { font-size:11px; color:rgba(255,255,255,0.35); margin-top:3px; }
+  .n-total { font-size:13px; font-weight:800; color:#fff; }
+  .n-total-sub { font-size:10px; color:rgba(255,255,255,0.3); margin-top:2px; }
+
+  .nbdg { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:6px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .nb-paid      { background:rgba(74,222,128,.12);  border:1px solid rgba(74,222,128,.25);  color:#4ade80; }
+  .nb-cash      { background:rgba(251,146,60,.12);  border:1px solid rgba(251,146,60,.25);  color:#fb923c; }
+  .nb-confirmed { background:rgba(96,165,250,.12);  border:1px solid rgba(96,165,250,.25);  color:#60a5fa; }
+  .nb-cancelled { background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.25); color:#f87171; }
+
+  .tp-paid      { color:#4ade80; font-size:12px; font-weight:700; }
+  .tp-cash      { color:#fb923c; font-size:12px; font-weight:700; }
+  .tp-confirmed { color:#60a5fa; font-size:12px; font-weight:700; }
+  .tp-cancelled { color:#f87171; font-size:12px; font-weight:700; }
+
+  .btn-view-n { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:6px; background:rgba(96,165,250,.1); border:1px solid rgba(96,165,250,.25); color:#60a5fa; font-size:11px; font-weight:700; text-decoration:none; white-space:nowrap; transition:all .15s; }
+  .btn-view-n:hover { background:rgba(96,165,250,.2); color:#93c5fd; }
+
+  .n-empty { text-align:center; padding:80px 20px; color:rgba(255,255,255,.2); font-size:13px; }
+</style>
+
+{% set n_paid   = notifications|selectattr('status','equalto','paid')|list|length %}
+{% set n_cash   = notifications|selectattr('status','equalto','cash')|list|length %}
+{% set n_cancel = notifications|selectattr('status','equalto','cancelled')|list|length %}
+
+<!-- Refresh Bar -->
+<div class="refresh-bar">
+  <div class="refresh-dot"></div>
+  <span id="refresh-status">Auto-refresh: aktiv</span>
+  <select id="refresh-interval">
+    <option value="10">10s</option>
+    <option value="20" selected>20s</option>
+    <option value="30">30s</option>
+    <option value="60">60s</option>
+    <option value="0">Off</option>
+  </select>
+  <span id="refresh-countdown" style="min-width:28px;text-align:right;"></span>
+</div>
+
+<!-- Stats -->
+<div class="notif-stats" id="notif-stats">
+  <div class="notif-stat v-total"><div class="lbl">// Gjithsej</div><div class="val">{{ notifications|length }}</div></div>
+  <div class="notif-stat v-paid"><div class="lbl">// Stripe / Bank</div><div class="val">{{ n_paid }}</div></div>
+  <div class="notif-stat v-cash"><div class="lbl">// Cash</div><div class="val">{{ n_cash }}</div></div>
+  <div class="notif-stat v-cancel"><div class="lbl">// Anuluar</div><div class="val">{{ n_cancel }}</div></div>
+</div>
+
+{% if notifications %}
+<div class="ntw" id="notif-table-wrap">
+  <table class="nt">
+    <thead><tr>
+      <th>#</th><th>Lloji</th><th>Klienti</th><th>Makina</th>
+      <th>Periudha</th><th>Totali</th><th>Statusi</th><th>Veprim</th>
+    </tr></thead>
+    <tbody id="notif-tbody">
+    {% for r in notifications %}
+    {% set st = r.status or 'paid' %}
+    {% set tot = r.total_price|float if r.total_price else 0 %}
+    <tr class="{{ 'row-new' if loop.index <= 3 else '' }}">
+      <td><span class="n-id">#{{ r.id }}{% if loop.index == 1 %}<span class="new-badge">NEW</span>{% endif %}</span></td>
+      <td>
+        {% if st=='paid'       %}<span class="tp-paid">💳 Stripe / Bank</span>
+        {% elif st=='cash'     %}<span class="tp-cash">💵 Cash</span>
+        {% elif st=='confirmed'%}<span class="tp-confirmed">✅ Konfirmuar</span>
+        {% elif st=='cancelled'%}<span class="tp-cancelled">❌ Anuluar</span>
+        {% endif %}
+      </td>
+      <td>
+        <div class="n-name">{{ r.first_name }} {{ r.last_name }}</div>
+        {% if r.phone %}<div class="n-sub">☎ {{ r.phone }}</div>{% endif %}
+        {% if r.email %}<div class="n-sub">✉ {{ r.email }}</div>{% endif %}
+      </td>
+      <td>
+        <div class="n-car">{{ r.brand }} {{ r.model }}</div>
+        {% if r.plate %}<div><span class="n-plate">{{ r.plate }}</span></div>{% endif %}
+      </td>
+      <td>
+        <div class="n-date">{{ r.start_date }} → {{ r.end_date }}</div>
+        {% if r.pickup_time or r.dropoff_time %}
+        <div class="n-time">🕐 {{ r.pickup_time or '' }}{% if r.dropoff_time %} → {{ r.dropoff_time }}{% endif %}</div>
+        {% endif %}
+      </td>
+      <td>
+        <div class="n-total">{{ tot|round(0)|int }} LEK</div>
+        <div class="n-total-sub">
+          {% if r.payment_type=='deposit' %}Depozitë 15%
+          {% elif r.payment_type=='full' %}E Plotë
+          {% elif r.payment_type=='cash' %}Cash
+          {% endif %}
+        </div>
+      </td>
+      <td><span class="nbdg nb-{{ st }}">
+        {% if st=='paid'       %}✓ Paguar
+        {% elif st=='cash'     %}💵 Cash
+        {% elif st=='confirmed'%}✓ Konfirmuar
+        {% elif st=='cancelled'%}✗ Anuluar
+        {% else %}{{ st }}{% endif %}
+      </span></td>
+      <td><a href="/superadmin/reservation/{{ r.id }}" class="btn-view-n">Shiko →</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="n-empty" id="notif-table-wrap">
+  <div style="font-size:2.5rem;margin-bottom:12px">🎉</div>
+  Asnjë rezervim akoma!
+</div>
+{% endif %}
+
+<script>
+(function(){
+  var interval = 20;
+  var countdown = interval;
+  var timer = null;
+  var lastMaxId = {{ (notifications[0].id if notifications else 0) }};
+
+  var statusEl    = document.getElementById('refresh-status');
+  var countdownEl = document.getElementById('refresh-countdown');
+  var selectEl    = document.getElementById('refresh-interval');
+
+  function updatePage() {
+    // Kontrollo nëse ka rezervim të ri
+    fetch('/superadmin/notifications/poll', { credentials:'same-origin' })
+      .then(r => r.json())
+      .then(data => {
+        if (data.max_id > lastMaxId) {
+          // Ka rezervim të ri — reload të plotë
+          lastMaxId = data.max_id;
+          statusEl.textContent = '🔔 Rezervim i ri! Duke u rifreskuar...';
+          // Lëshon tingull browser notification nëse lejohet
+          if (window.Notification && Notification.permission === 'granted') {
+            new Notification('🔔 Rental 13 — Rezervim i ri!', {
+              body: 'Ka një rezervim të ri. Shiko panelin.',
+              icon: '/static/images/logo .png'
+            });
+          }
+          setTimeout(() => { window.location.reload(); }, 600);
+        } else {
+          // Nuk ka të ri — rifresh i heshtur të dhënave
+          fetch(window.location.href, { headers:{'X-Requested-With':'XMLHttpRequest'}, credentials:'same-origin' })
+            .then(r => r.text())
+            .then(html => {
+              var parser = new DOMParser();
+              var doc = parser.parseFromString(html, 'text/html');
+              var newWrap = doc.getElementById('notif-table-wrap');
+              var oldWrap = document.getElementById('notif-table-wrap');
+              var newStats = doc.getElementById('notif-stats');
+              var oldStats = document.getElementById('notif-stats');
+              if (newWrap && oldWrap) {
+                oldWrap.innerHTML = newWrap.innerHTML;
+                oldWrap.classList.add('refresh-flash');
+                setTimeout(()=>oldWrap.classList.remove('refresh-flash'), 600);
+              }
+              if (newStats && oldStats) {
+                oldStats.innerHTML = newStats.innerHTML;
+              }
+              statusEl.textContent = 'Përditësuar: ' + new Date().toLocaleTimeString('sq-AL');
+            })
+            .catch(()=>{ statusEl.textContent = 'Gabim në refresh'; });
+        }
+      })
+      .catch(()=>{ statusEl.textContent = 'Gabim në lidhje'; });
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (interval === 0) {
+      statusEl.textContent = 'Auto-refresh: joaktiv';
+      countdownEl.textContent = '';
+      return;
+    }
+    countdown = interval;
+    statusEl.textContent = 'Auto-refresh: aktiv';
+    timer = setInterval(function(){
+      countdown--;
+      countdownEl.textContent = countdown + 's';
+      if (countdown <= 0) { updatePage(); countdown = interval; }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    countdownEl.textContent = '';
+  }
+
+  selectEl.addEventListener('change', function(){
+    interval = parseInt(this.value);
+    startTimer();
+  });
+
+  // Kërko leje për browser notifications
+  if (window.Notification && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  startTimer();
+})();
+</script>
+
+{% endblock %}

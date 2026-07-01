@@ -1,0 +1,72 @@
+/* Additional styles for photo upload feature */
+
+.existing-photos {
+  background: #f9f9f9;
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+}
+
+.existing-photos img {
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+input[type="file"] {
+  padding: 10px;
+  border: 2px dashed #ccc;
+  border-radius: 5px;
+  width: 100%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+input[type="file"]:hover {
+  border-color: #4CAF50;
+  background: #f0f8f0;
+}
+
+#preview-container img {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  transition: transform 0.2s ease;
+}
+
+#preview-container img:hover {
+  transform: scale(1.05);
+}
+
+/* Photo deletion checkbox styling */
+.existing-photos label {
+  cursor: pointer;
+  padding: 3px 8px;
+  background: #fff;
+  border-radius: 3px;
+  transition: background 0.2s;
+}
+
+.existing-photos label:hover {
+  background: #ffebee;
+}
+
+.existing-photos input[type="checkbox"]:checked + label,
+.existing-photos label:has(input[type="checkbox"]:checked) {
+  background: #ffcdd2;
+  color: #c62828;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .existing-photos > div,
+  #preview-container {
+    justify-content: center;
+  }
+  
+  .existing-photos > div > div,
+  #preview-container > div {
+    width: 120px !important;
+  }
+  
+  .existing-photos img,
+  #preview-container img {
+    height: 80px !important;
+  }
+}

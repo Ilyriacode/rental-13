@@ -1,0 +1,204 @@
+{% extends "admin_layout.html" %}
+{% block title %}Dorëzimet e Ditës{% endblock %}
+{% block page_title %}Dorëzimet e Ditës{% endblock %}
+
+{% block content %}
+
+<!-- HEADER ROW -->
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:26px;">
+  <div>
+    <h2 style="font-size:20px;font-weight:700;color:var(--text);margin:0;">
+      📋 Makinat për t'u dhënë
+    </h2>
+    <p style="color:var(--muted);font-size:13px;margin-top:4px;">
+      Vetëm rezervimet që <strong style="color:var(--amber);">nisin</strong> në datën e zgjedhur
+    </p>
+  </div>
+
+  <!-- DATE PICKER -->
+  <form method="GET" action="/admin/daily-pickups" style="display:flex;align-items:center;gap:10px;">
+    <input
+      type="date"
+      name="date"
+      value="{{ date_str }}"
+      style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:8px;font-size:14px;cursor:pointer;"
+      onchange="this.form.submit()"
+    >
+    <button type="submit" class="btn btn-warning btn-sm">🔍 Filtro</button>
+  </form>
+</div>
+
+<!-- STATS -->
+<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:26px;">
+  <div class="stat yellow">
+    <div class="stat-icon">🚗</div>
+    <div class="stat-label">Jepen sot</div>
+    <div class="stat-value">{{ total }}</div>
+  </div>
+  <div class="stat green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Të paguara</div>
+    <div class="stat-value">{{ confirmed }}</div>
+  </div>
+  <div class="stat" style="border-color:var(--border);">
+    <div class="stat-icon">💵</div>
+    <div class="stat-label">Cash</div>
+    <div class="stat-value" style="color:var(--amber);">{{ cash_count }}</div>
+  </div>
+</div>
+
+<!-- LISTA -->
+{% if pickups %}
+  {% for r in pickups %}
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:14px;">
+
+    <!-- TOP ROW: ID + Makina + Statusi -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="background:var(--bg);border:1px solid var(--border);color:var(--amber);font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;letter-spacing:.3px;">
+          #{{ r.id }}
+        </span>
+        <div>
+          <div style="font-size:16px;font-weight:700;color:var(--text);">
+            {{ r.brand }} {{ r.model }}
+            {% if r.plate %}<span style="font-family:monospace;font-size:11px;font-weight:700;background:var(--primary-l);color:var(--primary);padding:1px 7px;border-radius:4px;margin-left:6px;border:1px solid rgba(26,115,232,.2);letter-spacing:.06em;">{{ r.plate }}</span>{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+            Makina ID: {{ r.car_id }}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <!-- Ora e marrjes -->
+        {% if r.pickup_time %}
+        <span style="background:var(--primary-l);border:1px solid rgba(26,115,232,.2);color:var(--primary);font-size:13px;font-weight:700;padding:5px 12px;border-radius:7px;">
+          🕐 {{ r.pickup_time }}
+        </span>
+        {% endif %}
+        <!-- Statusi -->
+        {% if r.status == 'paid' %}
+          <span class="status status-paid">✓ Paguar</span>
+        {% elif r.status == 'cash' %}
+          <span class="status status-paid" style="background:rgba(255,107,0,.1);border-color:rgba(255,107,0,.3);color:var(--amber);">💵 Cash</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% set total = r.total_price|float if r.total_price else 0 %}
+    {% set kapar = (total * 0.15)|round(2) %}
+    {% set mbetur = (total * 0.85)|round(2) %}
+
+    <!-- GRID: Klienti + Rezervimi -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:16px;">
+
+      <!-- KLIENTI -->
+      <div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;font-weight:600;">👤 Klienti</div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">Emri</span>
+            <span style="color:var(--text);font-weight:600;font-size:14px;">{{ r.first_name }} {{ r.last_name }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">Telefon</span>
+            <span style="color:var(--primary);font-size:14px;">{{ r.phone or '—' }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">Email</span>
+            <span style="color:var(--muted);font-size:13px;">{{ r.email or '—' }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;">
+            <span style="color:var(--muted);font-size:13px;">Nr. Patentë</span>
+            <span style="color:var(--muted);font-size:13px;">{{ r.license_number or '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORARI DHE VENDNDODHJA -->
+      <div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;font-weight:600;">🕐 Orari & Vendndodhja</div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">Nis</span>
+            <span style="color:#66bb6a;font-weight:600;font-size:13px;">
+              {{ r.start_date.strftime('%d %b %Y') if r.start_date else '—' }}{% if r.pickup_time %} • {{ r.pickup_time }}{% endif %}
+            </span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">Kthehet</span>
+            <span style="color:var(--red);font-weight:600;font-size:13px;">
+              {{ r.end_date.strftime('%d %b %Y') if r.end_date else '—' }}{% if r.dropoff_time %} • {{ r.dropoff_time }}{% endif %}
+            </span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);font-size:13px;">📍 Marrja</span>
+            <span style="color:var(--muted);font-size:13px;">{{ r.pickup_location | replace('office','🏢 Zyra Rental 13') | replace('hotel','🏨 Hotel') | replace('airport','✈️ Aeroport') or '—' }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;">
+            <span style="color:var(--muted);font-size:13px;">📍 Kthimi</span>
+            <span style="color:var(--muted);font-size:13px;">{{ r.dropoff_location | replace('office','🏢 Zyra Rental 13') | replace('hotel','🏨 Hotel') | replace('airport','✈️ Aeroport') or '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGESA -->
+    <div style="display:grid;grid-template-columns:{% if r.payment_type == 'full' %}1fr{% else %}repeat(3,1fr){% endif %};gap:12px;margin-bottom:16px;">
+      <div style="background:var(--bg);border-radius:10px;padding:16px;text-align:center;border:1px solid var(--border);">
+        <div style="color:var(--muted);font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">Totali i Plotë</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text);">{% if total > 0 %}{{ (total )|round(0)|int }} LEK{% else %}—{% endif %}</div>
+        {% if r.payment_type == 'full' %}<div style="color:var(--green);font-size:12px;margin-top:4px;">✅ Paguar i Plotë</div>{% endif %}
+      </div>
+      {% if r.payment_type != 'full' %}
+      <div style="background:var(--green-l);border-radius:10px;padding:16px;text-align:center;border:1px solid rgba(22,163,74,.2);">
+        <div style="color:#388e3c;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">✅ Kapar (15%)</div>
+        <div style="font-size:22px;font-weight:800;color:var(--green);">{% if total > 0 %}{{ (kapar )|round(0)|int }} LEK{% else %}—{% endif %}</div>
+      </div>
+      <div style="background:var(--amber-l);border-radius:10px;padding:16px;text-align:center;border:1px solid rgba(217,119,6,.2);">
+        <div style="color:#ff8f00;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">⏳ E Mbetur (85%)</div>
+        <div style="font-size:22px;font-weight:800;color:var(--amber);">{% if total > 0 %}{{ (mbetur )|round(0)|int }} LEK{% else %}—{% endif %}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- SHËRBIMET -->
+    {% if r.services_parsed %}
+    <div style="margin-bottom:16px;">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;font-weight:600;">🛡️ Shërbime</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        {% for s in r.services_parsed %}
+        <div style="background:var(--bg);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);">
+          <div>
+            <div style="color:var(--text);font-weight:600;font-size:13px;">{{ s.name }}</div>
+            <div style="color:var(--muted);font-size:11px;">{{ (s.price|float )|round(0)|int }} LEK/ditë × {{ s.days }} ditë</div>
+          </div>
+          <div style="color:var(--green);font-weight:700;font-size:14px;">{{ (s.total|float )|round(0)|int }} LEK</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- BOTTOM: Butona -->
+    <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+      <a href="/admin/reservation/{{ r.id }}" class="btn btn-secondary btn-sm">👁 Shiko detajet</a>
+      <a href="/admin/reservation/{{ r.id }}/pdf" class="btn btn-primary btn-sm">📄 PDF</a>
+    </div>
+
+  </div>
+  {% endfor %}
+
+{% else %}
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:60px 30px;text-align:center;">
+    <div style="font-size:40px;margin-bottom:12px;">🚫</div>
+    <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:8px;">Asnjë makinë për këtë datë</div>
+    <div style="font-size:13px;color:var(--muted);">Nuk ka rezervime që nisin më <strong style="color:var(--amber);">{{ date_str }}</strong></div>
+  </div>
+{% endif %}
+
+
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+{% endblock %}

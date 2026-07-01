@@ -1,0 +1,115 @@
+{% extends "superadmin_layout.html" %}
+{% block title %}Import Rezervimesh{% endblock %}
+{% block page_title %}📥 Import Rezervimesh{% endblock %}
+
+{% block content %}
+<div class="sa-card" style="max-width:700px;">
+  <div class="sa-card-title">Ngarko CSV ose Excel</div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div style="padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;
+      background:{% if cat=='success' %}rgba(0,229,160,0.1){% else %}rgba(255,77,109,0.1){% endif %};
+      border:1px solid {% if cat=='success' %}rgba(0,229,160,0.3){% else %}rgba(255,77,109,0.3){% endif %};
+      color:{% if cat=='success' %}var(--green){% else %}var(--red){% endif %};">
+      {{ msg }}
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST" enctype="multipart/form-data" action="/superadmin/reservations/import">
+    <!-- Drop zone -->
+    <div id="dropZone" style="border:2px dashed var(--border);border-radius:12px;padding:48px 24px;
+      text-align:center;cursor:pointer;transition:all .2s;margin-bottom:24px;"
+      onclick="document.getElementById('fileInput').click()"
+      ondragover="event.preventDefault();this.style.borderColor='var(--orange)'"
+      ondragleave="this.style.borderColor='var(--border)'"
+      ondrop="handleDrop(event)">
+      <div style="font-size:36px;margin-bottom:12px;">📂</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">
+        Tërhiq file këtu ose kliko për të zgjedhur
+      </div>
+      <div style="font-size:12px;color:var(--muted);">
+        Formatet e pranuara: <strong>.csv</strong>{% if has_xlsx %}, <strong>.xlsx</strong>{% endif %}
+      </div>
+      <div id="fileName" style="margin-top:14px;font-size:13px;color:var(--orange);font-weight:600;display:none;"></div>
+    </div>
+    <input type="file" id="fileInput" name="file" accept=".csv{% if has_xlsx %},.xlsx,.xls{% endif %}"
+      style="display:none;" onchange="showFile(this)">
+
+    <button type="submit" class="sa-btn btn-orange" style="width:100%;padding:14px;font-size:14px;font-weight:700;">
+      📥 Importo Rezervimet
+    </button>
+  </form>
+
+  <!-- Udhëzime -->
+  <div style="margin-top:32px;padding:20px;background:var(--card2);border-radius:10px;border:1px solid var(--border);">
+    <div style="font-size:12px;font-weight:700;color:var(--orange);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;">
+      📋 Kolonat e pranuara në CSV/Excel
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;">
+      {% set cols = [
+        ("car_id","ID e makinës (e detyrueshme)"),
+        ("first_name / emri","Emri (e detyrueshme)"),
+        ("last_name / mbiemri","Mbiemri"),
+        ("phone / telefon","Telefon"),
+        ("email","Email"),
+        ("start_date / fillimi","Data fillimit (e detyrueshme)"),
+        ("end_date / mbarimi","Data mbarimit (e detyrueshme)"),
+        ("pickup_location","Vendi marrjes"),
+        ("dropoff_location","Vendi dorëzimit"),
+        ("pickup_time","Ora marrjes"),
+        ("dropoff_time","Ora dorëzimit"),
+        ("status","Statusi (confirmed/paid/cash)"),
+        ("total_price / totali","Totali LEK"),
+        ("payment_type","Lloji pagesës"),
+        ("license_number / patente","Nr. Patente"),
+        ("driver_age / mosha","Mosha shoferit"),
+        ("notes / shenime","Shënime"),
+      ] %}
+      {% for col, desc in cols %}
+      <div style="font-size:12px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--border2);">
+        <code style="color:var(--blue);font-size:11px;">{{ col }}</code><br>
+        <span style="font-size:11px;">{{ desc }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="margin-top:16px;font-size:12px;color:var(--muted);">
+      💡 Data format: <code style="color:var(--orange);">YYYY-MM-DD</code> (p.sh. 2026-07-15)
+    </div>
+
+    <!-- Shkarko shembull -->
+    <a href="/superadmin/reservations/import/sample-csv" style="display:inline-flex;align-items:center;gap:8px;
+      margin-top:14px;padding:8px 16px;background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.3);
+      border-radius:8px;color:var(--green);font-size:12px;font-weight:700;text-decoration:none;">
+      ⬇️ Shkarko CSV shembull
+    </a>
+  </div>
+
+  <div style="margin-top:16px;">
+    <a href="/superadmin/reservations" class="sa-btn btn-ghost">← Kthehu tek Rezervimet</a>
+  </div>
+</div>
+
+<script>
+function showFile(input) {
+  var fn = document.getElementById('fileName');
+  if (input.files && input.files[0]) {
+    fn.textContent = '✓ ' + input.files[0].name;
+    fn.style.display = 'block';
+    document.getElementById('dropZone').style.borderColor = 'var(--green)';
+  }
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').style.borderColor = 'var(--border)';
+  var files = e.dataTransfer.files;
+  if (files.length) {
+    document.getElementById('fileInput').files = files;
+    showFile(document.getElementById('fileInput'));
+  }
+}
+</script>
+{% endblock %}

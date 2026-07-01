@@ -1,0 +1,497 @@
+{% extends "base.html" %}
+{% block title %}Rental 13 - Makina me Qera
+<script>
+function filterCars(type, btn) {
+  document.querySelectorAll('.type-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.querySelectorAll('.car-card').forEach(function(card) {
+    if (type === 'all') {
+      card.removeAttribute('data-hidden');
+    } else {
+      var name = (card.dataset.carName || '').toLowerCase();
+      var match = false;
+      if (type === 'suv') match = /suv|tiguan|touareg|q5|q7|rav4|crv|x5|x3|tucson|sportage|kuga|karoq|kodiaq|t-roc|troc/.test(name);
+      else if (type === 'sedan') match = /passat|octavia|a4|a6|e class|e-class|c class|c-class|bmw 3|bmw 5|mondeo|insignia|laguna|508|camry|corolla sedan|polo sedan/.test(name);
+      else if (type === 'van') match = /vitto|vito|transporter|multivan|touran|sharan|galaxy|espace|minibus|van|t5|t6|sprinter/.test(name);
+      else if (type === 'hatchback') match = /golf|polo|fabia|ibiza|corsa|yaris|jazz|fiesta|focus|208|308|clio|megane|astra|swift|punto|c3|c4/.test(name);
+      else if (type === 'coupe') match = /coupe|coup|tt |rc |86|brz|mustang|scirocco/.test(name);
+      if (match) card.removeAttribute('data-hidden');
+      else card.setAttribute('data-hidden','1');
+    }
+  });
+}
+</script>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* --------------------------------------
+   PAGE HEADER
+-------------------------------------- */
+.cars-hero {
+  background: linear-gradient(135deg, #0d47a1 0%, #1a73e8 100%);
+  padding: 52px 24px 36px;
+  text-align: center;
+  color: #fff;
+}
+.cars-hero h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin-bottom: 10px;
+}
+.cars-hero p {
+  color: rgba(255,255,255,0.82);
+  font-size: 1rem;
+}
+
+/* --------------------------------------
+   FILTER BAR � active search params
+-------------------------------------- */
+.filter-bar {
+  background: #fff;
+  border-bottom: 1px solid #dde3ef;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(13,71,161,0.07);
+}
+.filter-chip {
+  background: #f0f6ff;
+  border: 1px solid rgba(26,115,232,0.2);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1a73e8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-chip.highlight {
+  background: #1a73e8;
+  color: #fff;
+  border-color: #1a73e8;
+}
+.filter-change-btn {
+  background: none;
+  border: 1px solid #1a73e8;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1a73e8;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-change-btn:hover { background: #f0f6ff; }
+
+/* --------------------------------------
+   NO DATES BANNER
+-------------------------------------- */
+.no-dates-banner {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin: 24px auto;
+  max-width: 700px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #7a5c00;
+  font-weight: 600;
+}
+
+/* --------------------------------------
+   CARS GRID
+-------------------------------------- */
+.cars-page {
+  padding: 32px 24px 80px;
+  background: #000000;
+}
+.cars-count {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #5a6070;
+  font-weight: 600;
+  margin-bottom: 28px;
+}
+.cars-count strong { color: #1a73e8; }
+
+.cars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------
+   CAR CARD
+-------------------------------------- */
+.car-card {
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #dde3ef;
+  box-shadow: 0 4px 20px rgba(13,71,161,0.07);
+  transition: all 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+.car-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 48px rgba(13,71,161,0.14);
+  border-color: rgba(26,115,232,0.25);
+}
+.car-card.unavailable {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+  pointer-events: none;
+}
+
+.car-img-wrap {
+  position: relative;
+  overflow: hidden;
+  height: 200px;
+  background: #f0f4ff;
+}
+.car-img-wrap img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+.car-card:hover .car-img-wrap img { transform: scale(1.04); }
+
+.car-badge {
+  position: absolute;
+  top: 12px; left: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.car-badge.available {
+  background: rgba(46,213,115,0.15);
+  color: #1a9c4e;
+  border: 1px solid rgba(46,213,115,0.35);
+}
+.car-badge.unavailable-badge {
+  background: rgba(229,57,53,0.12);
+  color: #c62828;
+  border: 1px solid rgba(229,57,53,0.3);
+}
+
+.car-body {
+  padding: 20px 20px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.car-name {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+  letter-spacing: -0.3px;
+}
+.car-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.car-spec {
+  background: #f4f7fb;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #5a6070;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.car-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #f0f2f8;
+}
+.car-price {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #1a1a2e;
+}
+.car-price span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #8a94a8;
+}
+.car-total-price {
+  font-size: 0.78rem;
+  color: #1a73e8;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.car-book-btn {
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  color: #fff !important;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: all 0.2s;
+  box-shadow: 0 4px 14px rgba(26,115,232,0.3);
+  white-space: nowrap;
+}
+.car-book-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(26,115,232,0.45);
+}
+.car-book-btn.disabled-btn {
+  background: #ccc;
+  box-shadow: none;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* --------------------------------------
+   EMPTY STATE
+-------------------------------------- */
+.empty-state {
+  text-align: center;
+  padding: 80px 24px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+.empty-icon { font-size: 4rem; margin-bottom: 20px; }
+.empty-state h2 {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #1a1a2e;
+  margin-bottom: 10px;
+}
+.empty-state p {
+  color: #5a6070;
+  font-size: 0.95rem;
+  margin-bottom: 24px;
+  line-height: 1.65;
+}
+.empty-back-btn {
+  display: inline-block;
+  background: linear-gradient(135deg,#1a73e8,#0d47a1);
+  color: #fff !important;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: all 0.2s;
+  box-shadow: 0 4px 18px rgba(26,115,232,0.3);
+}
+.empty-back-btn:hover { transform: translateY(-2px); }
+
+  @media (max-width: 768px) {
+    .cars-hero { padding: 80px 16px 28px !important; }
+    .filter-bar { padding: 10px 12px !important; gap: 6px !important; overflow-x: auto !important; flex-wrap: nowrap !important; justify-content: flex-start !important; }
+    .filter-chip { white-space: nowrap !important; font-size: 0.76rem !important; padding: 5px 10px !important; }
+    .filter-change-btn { white-space: nowrap !important; flex-shrink: 0 !important; }
+    .cars-page { padding: 20px 14px 60px !important; }
+    .cars-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+    .car-img-wrap { height: 200px !important; }
+    .car-footer { flex-direction: column !important; gap: 12px !important; align-items: stretch !important; }
+    .car-book-btn { text-align: center !important; display: block !important; }
+    .car-price { font-size: 1.3rem !important; }
+  }
+  @media (max-width: 480px) {
+    .cars-hero h1 { font-size: 1.6rem !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<div class="cars-hero">
+  <h1 data-i18n="cars.hero_title">?? Flota Jon�</h1>
+  <p data-i18n="cars.hero_sub">Zgjidh makin�n e duhur p�r udh�timin t�nd</p>
+</div>
+
+<!-- FILTER BAR � shfaq datat e zgjedhura -->
+{% if start_date and end_date %}
+<div class="filter-bar">
+  <div class="filter-chip highlight">
+    ?? {{ start_date }} ? {{ end_date }}
+  </div>
+  {% if pickup_time %}
+  <div class="filter-chip"><span data-i18n="filter.pickup_time">?? Marrja:</span> {{ pickup_time }}</div>
+  {% endif %}
+  {% if dropoff_time %}
+  <div class="filter-chip"><span data-i18n="filter.return_time">?? Kthimi:</span> {{ dropoff_time }}</div>
+  {% endif %}
+  {% if driver_age %}
+  <div class="filter-chip"><span data-i18n="filter.age_label">?? Mosha:</span> {{ driver_age }}+</div>
+  {% endif %}
+  <a href="{{ url_for('index') }}" class="filter-change-btn" data-i18n="cars.change_dates">?? Ndrysho datat</a>
+</div>
+{% endif %}
+
+<!-- CARS GRID -->
+<div class="cars-page">
+
+  {% set available_cars = cars | selectattr('is_available') | list %}
+  {% set total_cars = cars | length %}
+
+  {% if start_date and end_date %}
+  <p class="cars-count">
+    <strong>{{ available_cars | length }}</strong> makina te lira nga <strong>{{ total_cars }}</strong> gjithsej
+    per periudhen <strong>{{ start_date }} &ndash; {{ end_date }}</strong>
+  </p>
+  {% endif %}
+
+  <!-- Filter tipi -->
+  <style>
+    .type-btn{background:#f4f7fb;border:1px solid #dde3ef;border-radius:999px;padding:7px 18px;font-size:.82rem;font-weight:700;color:#5a6070;cursor:pointer;transition:all .15s;font-family:inherit;}
+    .type-btn:hover{border-color:#1a73e8;color:#1a73e8;background:#f0f6ff;}
+    .type-btn.active{background:#1a73e8;color:#fff;border-color:#1a73e8;}
+    .car-card[data-hidden="1"]{display:none!important;}
+  </style>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px;">
+    <button class="type-btn active" onclick="filterCars('all',this)">&#128663; Te gjitha</button>
+    <button class="type-btn" onclick="filterCars('suv',this)">&#128665; SUV</button>
+    <button class="type-btn" onclick="filterCars('sedan',this)">&#128664; Sedan</button>
+    <button class="type-btn" onclick="filterCars('van',this)">&#128656; Van / Minibus</button>
+    <button class="type-btn" onclick="filterCars('hatchback',this)">&#128663; Hatchback</button>
+    <button class="type-btn" onclick="filterCars('coupe',this)">&#127950; Coupe</button>
+  </div>
+
+  {% if cars %}
+  <div class="cars-grid">
+    {% for car in cars %}
+
+    {# Nd�rto URL-n� e rezervimit me parametrat e datave #}
+    {% set reserve_url = url_for('reserve', car_id=car.id) %}
+    {% if start_date %}
+      {% set reserve_url = reserve_url + '?start_date=' + start_date + '&end_date=' + end_date %}
+      {% if pickup_time %}{% set reserve_url = reserve_url + '&pickup_time=' + pickup_time %}{% endif %}
+      {% if dropoff_time %}{% set reserve_url = reserve_url + '&dropoff_time=' + dropoff_time %}{% endif %}
+    {% endif %}
+
+    <div class="car-card {% if not car.is_available %}unavailable{% endif %}" data-car-name="{{ (car.brand ~ ' ' ~ car.model)|lower }}">
+
+      <!-- Foto -->
+      <div class="car-img-wrap">
+        {% if car.photos %}
+          {% set first_photo = car.photos.split(',')[0] %}
+          <img src="{{ url_for('static', filename='images/cars/' + first_photo) }}" alt="{{ car.brand }} {{ car.model }}">
+        {% else %}
+          <img src="{{ url_for('static', filename='images/car-placeholder.jpg') }}" alt="Car">
+        {% endif %}
+
+        {% if car.is_available %}
+          <span class="car-badge available" data-i18n="cars.available">? E lir�</span>
+        {% else %}
+          <span class="car-badge unavailable-badge" data-i18n="cars.unavailable">? E z�n�</span>
+        {% endif %}
+      </div>
+
+      <!-- Info -->
+      <div class="car-body">
+        <div class="car-name">{{ car.brand }} {{ car.model }} <span style="font-weight:600;color:#8a94a8;font-size:0.85rem;">({{ car.year }})</span></div>
+
+        <div class="car-specs">
+          <span class="car-spec">?? {{ car.seats }} <span data-i18n="cars.seats_unit">vende</span></span>
+          <span class="car-spec">? {{ car.fuel }}</span>
+          <span class="car-spec">?? {{ car.transmission }}</span>
+        </div>
+
+        <div class="car-footer">
+          <div>
+            <div class="car-price">
+              {{ (car.effective_price|float * 100)|round(0)|int }} LEK<span data-i18n="cars.per_day_lbl">/dit�</span>
+              {% if car.is_seasonal %}
+              <span style="display:inline-block;background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:0.62rem;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:4px;vertical-align:middle;">?? SEZON</span>
+              {% endif %}
+            </div>
+            {% if start_date and end_date and car.num_days %}
+            <div class="car-total-price"><span data-i18n="cars.total_lbl">Total:</span> {{ (car.effective_price|float * car.num_days * 100)|round(0)|int }} LEK ({{ car.num_days }} <span data-i18n="cars.net_lbl">net</span>)</div>
+            {% endif %}
+          </div>
+
+          {% if car.is_available %}
+            <a href="{{ reserve_url }}" class="car-book-btn" data-i18n="cars.book_btn">Rezervo ?</a>
+          {% else %}
+            <span class="car-book-btn disabled-btn" data-i18n="cars.unavailable">E z�n�</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% endfor %}
+  </div>
+
+  {% if available_cars | length == 0 and start_date %}
+  <div class="empty-state">
+    <div class="empty-icon">??</div>
+    <h2 data-i18n="cars.no_avail_title">Asnj� makin� e lir�</h2>
+    <p data-i18n="cars.no_avail_text">Fatkeq�sisht t� gjitha makinat jan� t� rezervuara p�r k�t� periudh�. Provo data t� tjera!</p>
+    <a href="{{ url_for('index') }}" class="empty-back-btn" data-i18n="cars.try_other">? Provo data t� tjera</a>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">??</div>
+    <h2 data-i18n="cars.no_cars_title">Nuk ka makina aktualisht</h2>
+    <p data-i18n="cars.no_cars_text">Flota jon� �sht� duke u p�rdit�suar. Kthehu s� shpejti ose na kontakto direkt.</p>
+    <a href="{{ url_for('index') }}" class="empty-back-btn" data-i18n="cars.back_home">? Kthehu</a>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- WhatsApp Floating Button -->
+<a href="https://wa.me/355696788808?text=Pershendetje%2C%20dua%20te%20rezervoj%20nje%20makine!" 
+   target="_blank"
+   style="
+     position: fixed;
+     bottom: 28px;
+     right: 28px;
+     background: linear-gradient(135deg, #25d366, #128c7e);
+     color: #fff;
+     text-decoration: none;
+     padding: 14px 22px;
+     border-radius: 999px;
+     font-weight: 700;
+     font-size: 0.95rem;
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     box-shadow: 0 4px 20px rgba(37,211,102,0.45);
+     z-index: 9999;
+     transition: all 0.2s;
+   "
+   onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 28px rgba(37,211,102,0.55)'"
+   onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 20px rgba(37,211,102,0.45)'"
+>
+  Na kontaktoni p�r nj� rezervim t� shpejt�
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="white">
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+  </svg>
+</a>
+
+{% endblock %}

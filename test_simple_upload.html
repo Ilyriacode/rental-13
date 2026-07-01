@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        input[type="file"] {
+            display: block;
+            margin: 20px 0;
+            padding: 10px;
+            border: 2px dashed #4CAF50;
+            border-radius: 5px;
+            width: 100%;
+            cursor: pointer;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        #preview {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .preview-item {
+            width: 150px;
+        }
+        .preview-item img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 2px solid #4CAF50;
+        }
+        .preview-item p {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .success {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Simple Photo Upload Test</h1>
+        
+        <div class="info">
+            <strong>📋 Instructions:</strong><br>
+            1. Click "Choose Files" button<br>
+            2. Hold Ctrl (or Cmd on Mac) and select multiple photos<br>
+            3. You should see previews below<br>
+            4. Click "Test Upload" to test
+        </div>
+        
+        <form method="POST" action="/admin/cars/edit/1" enctype="multipart/form-data">
+            <!-- Hidden fields for required car data -->
+            <input type="hidden" name="brand" value="TestBrand">
+            <input type="hidden" name="model" value="TestModel">
+            <input type="hidden" name="year" value="2020">
+            <input type="hidden" name="price_per_day" value="50">
+            <input type="hidden" name="transmission" value="Manual">
+            <input type="hidden" name="fuel" value="Petrol">
+            <input type="hidden" name="seats" value="5">
+            
+            <label for="photoInput"><strong>Select Photos:</strong></label>
+            <input type="file" 
+                   id="photoInput" 
+                   name="photos" 
+                   multiple 
+                   accept="image/*"
+                   onchange="previewPhotos(event)">
+            
+            <div id="fileInfo" style="color: #666; font-size: 14px; margin: 10px 0;"></div>
+            
+            <div id="preview"></div>
+            
+            <button type="submit" id="submitBtn" style="margin-top: 20px;">
+                🚀 Test Upload
+            </button>
+        </form>
+        
+        <div id="status"></div>
+    </div>
+    
+    <script>
+        function previewPhotos(event) {
+            const preview = document.getElementById('preview');
+            const fileInfo = document.getElementById('fileInfo');
+            const files = event.target.files;
+            
+            // Clear previous content
+            preview.innerHTML = '';
+            
+            if (files.length === 0) {
+                fileInfo.innerHTML = '❌ No files selected';
+                fileInfo.style.color = '#f44336';
+                return;
+            }
+            
+            // Show file count
+            fileInfo.innerHTML = `✅ ${files.length} file(s) selected`;
+            fileInfo.style.color = '#4CAF50';
+            
+            // Log to console
+            console.log('Files selected:', files.length);
+            
+            // Preview each file
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                
+                console.log(`File ${i + 1}:`, file.name, file.type, file.size, 'bytes');
+                
+                // Create preview
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    
+                    const info = document.createElement('p');
+                    info.innerHTML = `
+                        <strong>${file.name}</strong><br>
+                        ${(file.size / 1024).toFixed(1)} KB
+                    `;
+                    
+                    div.appendChild(img);
+                    div.appendChild(info);
+                    preview.appendChild(div);
+                    
+                    console.log(`Preview created for: ${file.name}`);
+                }
+                
+                reader.onerror = function() {
+                    console.error(`Error reading file: ${file.name}`);
+                }
+                
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // Log when page loads
+        console.log('✅ Test page loaded successfully');
+        console.log('📂 File input element:', document.getElementById('photoInput'));
+        
+        // Add event listener to log form submission
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const files = document.getElementById('photoInput').files;
+            console.log('🚀 Form submitting with', files.length, 'files');
+            
+            if (files.length === 0) {
+                e.preventDefault();
+                alert('⚠️ Please select at least one photo first!');
+                return false;
+            }
+            
+            // Show status
+            const status = document.getElementById('status');
+            status.innerHTML = '<div class="success">⏳ Uploading photos...</div>';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* ─── LANGUAGE SELECTOR ─────────────────────────────────────
+   Shto këtë CSS te style.css tënd
+   ──────────────────────────────────────────────────────── */
+
+.lang-selector {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 10px;
+}
+
+.lang-btn {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #aaa;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.lang-btn:hover {
+  color: #ffc107;
+  border-color: #ffc107;
+  background: rgba(255, 193, 7, 0.1);
+}
+
+.lang-btn.active {
+  color: #000;
+  background: #ffc107;
+  border-color: #ffc107;
+}
+
+/* Mobile: shfaq si dropdown */
+@media (max-width: 768px) {
+  .lang-selector {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  
+  .lang-btn {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+}

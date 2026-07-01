@@ -1,0 +1,861 @@
+{% extends "superadmin_layout.html" %}
+{% macro loc_label(s) %}{% if 'office' in (s or '').lower() %}🏢 Zyra Rental 13{% elif 'hotel' in (s or '').lower() %}🏨 Hotel{% elif 'airport' in (s or '').lower() %}✈️ Aeroport{% else %}{{ s or '—' }}{% endif %}{% endmacro %}
+
+
+{% block title %}Rezervim i Ri{% endblock %}
+{% block page_title %}➕ Rezervim i Ri{% endblock %}
+
+{% block head %}
+<style>
+@media(max-width:600px){
+  .sa-table-wrap{overflow-x:auto;}
+  .sa-table{min-width:480px;}
+  .sa-form-row{grid-template-columns:1fr!important;}
+}
+</style>
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/sq.js"></script>
+<style>
+  /* ── LAYOUT ── */
+  .res-form { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .res-form { grid-template-columns: 1fr; } }
+  .section-title { font-size:11px; font-weight:700; color:var(--orange); text-transform:uppercase; letter-spacing:2px; margin-bottom:14px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+  .form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* ── FIELDS ── */
+  .sa-field label { display:block; font-size:11px; font-weight:600; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.5px; }
+  .sa-field input, .sa-field select, .sa-field textarea { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:10px 12px; border-radius:7px; font-size:13px; transition:border-color .2s; }
+  .sa-field input:focus, .sa-field select:focus, .sa-field textarea:focus { outline:none; border-color:var(--orange); }
+  .sa-field select option { background:var(--card); }
+  .required-mark { color:var(--orange); }
+
+  /* ── FLATPICKR ── */
+  .flatpickr-calendar { background:var(--card) !important; border:1px solid var(--border2) !important; box-shadow:0 8px 24px rgba(0,0,0,.4) !important; }
+  .flatpickr-day { color:var(--text) !important; border-radius:6px !important; }
+  .flatpickr-day:hover { background:var(--orange) !important; color:#fff !important; }
+  .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange { background:var(--orange) !important; border-color:var(--orange) !important; color:#fff !important; }
+  .flatpickr-day.inRange { background:rgba(255,107,0,.15) !important; border-color:transparent !important; }
+  .flatpickr-day.disabled { color:var(--red) !important; background:rgba(255,77,109,.08) !important; text-decoration:line-through !important; }
+  .flatpickr-months { background:var(--card2) !important; border-radius:10px 10px 0 0; }
+  .flatpickr-month, .flatpickr-current-month, .numInputWrapper { color:#fff !important; }
+  .flatpickr-weekday { color:var(--muted) !important; }
+  .flatpickr-prev-month svg, .flatpickr-next-month svg { fill:var(--text) !important; }
+  .flatpickr-day.booked-day { background:rgba(220,38,38,.08) !important; border-color:rgba(220,38,38,.2) !important; color:#dc2626 !important; text-decoration:line-through !important; cursor:not-allowed !important; }
+  .cal-legend { display:flex; align-items:center; gap:14px; font-size:11px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .cal-legend-item { display:flex; align-items:center; gap:5px; }
+  .cal-dot { width:10px; height:10px; border-radius:50%; }
+  .cal-dot-free { background:var(--orange); }
+  .cal-dot-booked { background:var(--red); }
+
+  /* ── PRICE SUMMARY ── */
+  .price-card { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .price-row { display:flex; justify-content:space-between; padding:6px 0; font-size:13px; color:var(--muted); }
+  .price-row span:last-child { font-weight:600; color:var(--text); }
+  .price-total { font-size:22px; font-weight:700; color:var(--green) !important; }
+
+  /* ── SERVICE CARDS ── */
+  .svc-card { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1.5px solid var(--border2); border-radius:10px; cursor:pointer; margin-bottom:7px; transition:border-color .18s, background .18s; background:var(--bg); }
+  .svc-card:hover { border-color:var(--orange); }
+  .svc-card.selected { border-color:var(--orange); background:rgba(255,107,0,.06); }
+  .svc-check-box { width:20px; height:20px; border-radius:5px; border:1.5px solid var(--border2); flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; transition:all .18s; }
+  .svc-card.selected .svc-check-box { border-color:var(--orange); background:var(--orange); }
+  .svc-check-mark { font-size:11px; color:#fff; opacity:0; transform:scale(0); transition:all .15s; line-height:1; }
+  .svc-card.selected .svc-check-mark { opacity:1; transform:scale(1); }
+  .svc-info { flex:1; min-width:0; }
+  .svc-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .svc-name { font-size:13px; font-weight:600; color:var(--text); flex:1; }
+  .svc-price { font-size:12px; font-weight:700; color:var(--green); white-space:nowrap; }
+  .svc-desc { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.45; }
+  .svc-default-badge { font-size:10px; background:#f59e0b; color:#fff; border-radius:4px; padding:1px 6px; vertical-align:middle; margin-left:4px; }
+  .svc-group-label { font-size:10px; font-weight:700; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin:14px 0 8px; display:flex; align-items:center; gap:10px; }
+  .svc-group-label::before { content:''; width:4px; height:4px; border-radius:50%; background:var(--orange); flex-shrink:0; }
+
+  /* ── EXTRA CARDS ── */
+  .extra-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .extra-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:14px 10px; border:1.5px solid var(--border2); border-radius:10px; cursor:pointer; transition:all .18s; background:var(--bg); text-align:center; user-select:none; min-height:80px; }
+  .extra-card:hover { border-color:var(--orange); transform:translateY(-1px); }
+  .extra-card.selected { border-color:var(--orange); background:rgba(255,107,0,.06); }
+  .extra-icon-wrap { width:34px; height:34px; border-radius:9px; background:rgba(255,107,0,.12); display:flex; align-items:center; justify-content:center; }
+  .extra-icon-wrap svg { width:18px; height:18px; stroke:var(--orange); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .extra-name { font-size:11px; font-weight:700; color:var(--text); }
+  .extra-price { font-size:10px; font-weight:700; color:var(--orange); }
+  .extra-price.free { color:var(--green); }
+
+  /* ── LOC CARDS ── */
+  .sa-loc-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .sa-loc-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:12px 8px; border:1.5px solid var(--border2); border-radius:10px; cursor:pointer; transition:all .18s; background:var(--bg); text-align:center; user-select:none; }
+  .sa-loc-card:hover { border-color:var(--orange); transform:translateY(-1px); }
+  .sa-loc-card.selected { border-color:var(--orange); background:rgba(255,107,0,.07); }
+  .sa-loc-card.hotel-confirmed { border-color:var(--green) !important; background:rgba(76,175,80,.07) !important; }
+  .sa-loc-icon { width:32px; height:32px; border-radius:8px; background:rgba(255,107,0,.12); display:flex; align-items:center; justify-content:center; }
+  .sa-loc-icon svg { width:16px; height:16px; stroke:var(--orange); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .sa-loc-name { font-size:11px; font-weight:700; color:var(--text); }
+  .sa-loc-fee { font-size:10px; font-weight:700; color:var(--orange); }
+  .sa-loc-fee.free { color:var(--green); }
+  .sa-hotel-badge { display:none; font-size:9px; color:var(--green); font-weight:700; max-width:90px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sa-loc-card.hotel-confirmed .sa-hotel-badge { display:block; }
+  .delivery-banner { display:none; margin-top:10px; padding:10px 14px; background:rgba(255,107,0,.06); border:1px solid rgba(255,107,0,.18); border-radius:9px; font-size:12px; color:var(--muted); }
+
+  /* ── DEPOSIT NOTE ── */
+  .deposit-note { display:flex; align-items:flex-start; gap:10px; background:rgba(255,107,0,.07); border:1px solid rgba(255,107,0,.22); border-radius:10px; padding:12px 14px; font-size:12px; color:var(--muted); line-height:1.55; margin-top:10px; }
+  .deposit-note.hidden { display:none; }
+
+  /* ── HOTEL MODAL ── */
+  .sa-hotel-overlay { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.75); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .22s; padding:16px; }
+  .sa-hotel-overlay.active { opacity:1; pointer-events:all; }
+  .sa-hotel-modal { background:var(--card); border:1px solid var(--border2); border-radius:18px; width:100%; max-width:440px; max-height:90vh; overflow-y:auto; box-shadow:0 24px 60px rgba(0,0,0,.6); transform:translateY(20px) scale(.97); transition:transform .28s cubic-bezier(.22,.68,0,1.18); }
+  .sa-hotel-overlay.active .sa-hotel-modal { transform:translateY(0) scale(1); }
+  .sa-hm-header { background:linear-gradient(135deg,var(--orange),#cc5500); border-radius:18px 18px 0 0; padding:22px 24px 18px; position:relative; }
+  .sa-hm-icon { width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; margin-bottom:12px; }
+  .sa-hm-icon svg { width:20px; height:20px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .sa-hm-title { font-size:16px; font-weight:700; color:#fff; margin:0 0 3px; }
+  .sa-hm-sub { font-size:11px; color:rgba(255,255,255,.8); margin:0; }
+  .sa-hm-close { position:absolute; top:12px; right:14px; background:rgba(255,255,255,.15); border:none; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px; color:#fff; display:flex; align-items:center; justify-content:center; transition:background .2s; }
+  .sa-hm-close:hover { background:rgba(255,255,255,.28); }
+  .sa-hm-body { padding:20px 24px 24px; }
+  .sa-hm-field { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+  .sa-hm-field label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+  .sa-hm-field input, .sa-hm-field textarea { background:var(--bg); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; color:var(--text); font-size:13px; width:100%; resize:none; transition:border-color .2s; }
+  .sa-hm-field input:focus, .sa-hm-field textarea:focus { outline:none; border-color:var(--orange); }
+  .sa-dist-box { border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:12px; display:none; gap:8px; align-items:center; }
+  .sa-dist-box.loading { display:flex; background:rgba(255,107,0,.07); border:1px solid rgba(255,107,0,.2); color:var(--muted); }
+  .sa-dist-box.warn, .sa-dist-box.success { display:flex; background:rgba(76,175,80,.08); border:1px solid rgba(76,175,80,.25); color:#66bb6a; }
+  .sa-dist-box.error { display:flex; background:rgba(255,77,109,.07); border:1px solid rgba(255,77,109,.2); color:var(--red); }
+  .sa-dist-fee { font-weight:800; font-size:14px; white-space:nowrap; }
+  .sa-spin { width:14px; height:14px; border:2px solid rgba(255,107,0,.2); border-top-color:var(--orange); border-radius:50%; animation:saspin .7s linear infinite; flex-shrink:0; }
+  @keyframes saspin { to { transform:rotate(360deg); } }
+  .sa-hm-tariff { display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:var(--muted); }
+  .sa-hm-confirm { display:block; width:100%; padding:12px; background:linear-gradient(135deg,var(--orange),#cc5500); color:#fff; border:none; border-radius:9px; font-weight:700; font-size:13px; cursor:pointer; transition:all .2s; }
+  .sa-hm-confirm:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(255,107,0,.35); }
+
+  #sa-age-alert { display:none; margin-top:6px; padding:10px 14px; border-radius:8px; font-size:12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="sa-flash flash-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+
+<form method="POST" id="saResForm" class="res-form">
+
+  <!-- ════ LEFT ════ -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- MAKINA -->
+    <div class="sa-card">
+      <div class="section-title">🚗 Makina</div>
+      <div class="sa-field">
+        <label>Zgjedh Makinën <span class="required-mark">*</span></label>
+        <select name="car_id" id="car-select" required onchange="onCarChange(this.value)">
+          <option value="">— Zgjedh makinën —</option>
+          {% for car in cars %}
+          <option value="{{ car.id }}"
+                  data-price="{{ car.price_per_day }}"
+                  data-price-lek="{{ car.price_per_day_lek }}"
+                  data-seasonal-lek="{{ car.seasonal_price_lek or 0 }}"
+                  data-summer="{{ car.summer_price or car.price_per_day }}"
+                  data-summer-enabled="{{ 1 if car.summer_pricing_enabled else 0 }}">
+            {{ car.brand }} {{ car.model }} ({{ car.year }}){% if car.plate %} · {{ car.plate }}{% endif %} — {{ car.price_per_day_lek }} LEK/ditë{% if car.seasonal_price_lek %} / ☀️ {{ car.seasonal_price_lek }} LEK{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="car-booked-info" style="font-size:11px;color:var(--muted);margin-top:6px;display:none"></div>
+    </div>
+
+    <!-- KLIENTI -->
+    <div class="sa-card">
+      <div class="section-title">👤 Të Dhënat e Klientit</div>
+      <div class="form-grid-2">
+        <div class="sa-field"><label>Emri <span class="required-mark">*</span></label><input type="text" name="first_name" placeholder="Arjan" required></div>
+        <div class="sa-field"><label>Mbiemri <span class="required-mark">*</span></label><input type="text" name="last_name" placeholder="Hoxha" required></div>
+        <div class="sa-field"><label>Telefoni <span class="required-mark">*</span></label><input type="text" name="phone" placeholder="+355 6X XXX XXXX" required></div>
+        <div class="sa-field"><label>Email</label><input type="email" name="email" placeholder="klient@email.com"></div>
+        <div class="sa-field"><label>Nr. Patentës <span class="required-mark">*</span></label><input type="text" name="license_number" placeholder="AB123456" required></div>
+        <div class="sa-field"><label>Mosha e Shoferit</label><input type="number" name="driver_age" id="sa-driver-age" value="25" min="18" max="99" oninput="saCheckAge(this.value)"></div>
+      </div>
+      <div id="sa-age-alert"></div>
+    </div>
+
+    <!-- DATAT -->
+    <div class="sa-card">
+      <div class="section-title">📅 Periudha e Rezervimit</div>
+      <div class="sa-field">
+        <label>Zgjidh Datat <span class="required-mark">*</span></label>
+        <input type="text" id="sa-date-picker" placeholder="Nga — Deri" readonly>
+      </div>
+      <input type="hidden" name="start_date" id="start-date">
+      <input type="hidden" name="end_date"   id="end-date">
+      <div class="cal-legend">
+        <div class="cal-legend-item"><div class="cal-dot cal-dot-free"></div><span>E disponueshme</span></div>
+        <div class="cal-legend-item"><div class="cal-dot cal-dot-booked"></div><span>E zënë</span></div>
+      </div>
+      <div id="days-info" style="font-size:12px;color:var(--blue);margin-top:8px;font-weight:600">
+        <span id="sa-seasonal-badge" style="display:none;background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;margin-right:6px;">☀️ SEZON</span>
+      </div>
+    </div>
+
+    <!-- PICKUP & DROPOFF -->
+    <div class="sa-card">
+      <div class="section-title">📍 Pickup & Dropoff</div>
+      <div class="form-grid-2" style="margin-bottom:16px">
+        <div class="sa-field"><label>Ora e Marrjes</label><input type="time" name="pickup_time" id="sa-pickup-time" value="10:00" onchange="saUpdateSummary()"></div>
+        <div class="sa-field"><label>Ora e Dorëzimit</label><input type="time" name="dropoff_time" id="sa-dropoff-time" value="10:00" onchange="saUpdateSummary()"></div>
+      </div>
+
+      <label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px;">Vendi i Marrjes</label>
+      <div class="sa-loc-grid" id="pickup-grid">
+        {% for slug, loc in locations.items() %}
+        <div class="sa-loc-card {% if loop.first %}selected{% endif %}" id="loc-pickup-{{ slug }}"
+             onclick="{% if slug=='hotel' %}saOpenHotelModal('pickup'){% else %}saSelectLoc('pickup','{{ loc.name }}','{{ slug }}',{{ (loc.pickup_fee|float*100)|round(0)|int }}){% endif %}">
+          <div class="sa-loc-icon">
+            {% if slug=='office' %}<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            {% elif slug=='port' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2v10l4 4"/></svg>
+            {% elif slug=='hotel' %}<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            {% elif slug=='airport' %}<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 4c-2 0-4 2-4 2L5 7.2l4.9 4.9"/><path d="M10 11l-5 5 1.5 1.5 5-5"/><path d="M14 13l5 5-1.5 1.5-5-5"/></svg>
+            {% else %}<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{% endif %}
+          </div>
+          <div class="sa-loc-name">{{ loc.name }}</div>
+          {% if slug=='hotel' %}<div class="sa-loc-fee" id="pickup-hotel-fee">100 LEK/km</div><div class="sa-hotel-badge" id="pickup-hotel-badge"></div>
+          {% elif loc.pickup_fee|float==0 %}<div class="sa-loc-fee free">Falas</div>
+          {% else %}<div class="sa-loc-fee" id="pickup-fee-lbl-{{ slug }}">+{{ (loc.pickup_fee|float*100)|round(0)|int }} LEK</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="pickup_location" id="pickup_location_val" value="{{ locations.values()|first|attr('name') if locations else 'Zyra Rental13' }}">
+      <input type="hidden" id="pickup_service_val" value="{{ locations.keys()|first if locations else 'office' }}">
+
+      <div style="margin-top:14px;"></div>
+      <label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px;">Vendi i Dorëzimit</label>
+      <div class="sa-loc-grid" id="dropoff-grid">
+        {% for slug, loc in locations.items() %}
+        <div class="sa-loc-card {% if loop.first %}selected{% endif %}" id="loc-dropoff-{{ slug }}"
+             onclick="{% if slug=='hotel' %}saOpenHotelModal('dropoff'){% else %}saSelectLoc('dropoff','{{ loc.name }}','{{ slug }}',{{ (loc.dropoff_fee|float*100)|round(0)|int }}){% endif %}">
+          <div class="sa-loc-icon">
+            {% if slug=='office' %}<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            {% elif slug=='port' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2v10l4 4"/></svg>
+            {% elif slug=='hotel' %}<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            {% elif slug=='airport' %}<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 4c-2 0-4 2-4 2L5 7.2l4.9 4.9"/><path d="M10 11l-5 5 1.5 1.5 5-5"/><path d="M14 13l5 5-1.5 1.5-5-5"/></svg>
+            {% else %}<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{% endif %}
+          </div>
+          <div class="sa-loc-name">{{ loc.name }}</div>
+          {% if slug=='hotel' %}<div class="sa-loc-fee" id="dropoff-hotel-fee">100 LEK/km</div><div class="sa-hotel-badge" id="dropoff-hotel-badge"></div>
+          {% elif loc.dropoff_fee|float==0 %}<div class="sa-loc-fee free">Falas</div>
+          {% else %}<div class="sa-loc-fee" id="dropoff-fee-lbl-{{ slug }}">+{{ (loc.dropoff_fee|float*100)|round(0)|int }} LEK</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="dropoff_location" id="dropoff_location_val" value="{{ locations.values()|first|attr('name') if locations else 'Zyra Rental13' }}">
+      <input type="hidden" id="dropoff_service_val" value="{{ locations.keys()|first if locations else 'office' }}">
+      <div id="sa-delivery-banner" class="delivery-banner"></div>
+    </div>
+
+    <!-- SIGURIME -->
+    {% if services %}
+    {% set excl = ['Basic','Km Pa Limit','Unlimited Km','Karrige Fëmijësh','Sixholi Fëmijëve','Sixholi i Fëmijëve','Child Seat','Shofer i Dytë','Second Driver','Larje Makine','Car Wash','Kalim Kufiri','Cross Border'] %}
+    {% set individual = services | selectattr('recommended','equalto',0) | rejectattr('name','in',excl) | list %}
+    {% set packages   = services | selectattr('recommended','equalto',1) | rejectattr('name','in',excl) | list %}
+    {% if individual or packages %}
+    <div class="sa-card">
+      <div class="section-title">🛡️ Opsionet e Sigurimit</div>
+      <div style="background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.3);border-radius:9px;padding:10px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);">
+        ⚠️ <span>Pa sigurим → klienti lë <strong style="color:var(--text)">depozitë 40,000 LEK cash</strong> gjatë marrjes.</span>
+      </div>
+      {% if individual %}
+      <div class="svc-group-label">Individual</div>
+      {% for s in individual %}
+      {% set is_basic = s.name|lower=='basic' %}
+      <div class="svc-card {% if is_basic %}selected{% endif %}" id="svc-{{ s.id }}"
+           data-svc-id="{{ s.id }}" data-svc-price="{{ s.price }}" data-svc-name="{{ s.name }}"
+           data-svc-onetime="{% if is_basic %}1{% else %}0{% endif %}"
+           {% if not is_basic %}onclick="saToggleService(this)"{% else %}style="cursor:default"{% endif %}>
+        <input type="checkbox" name="service_id" value="{{ s.id }}" {% if is_basic %}checked{% endif %} style="display:none">
+        <div class="svc-check-box"><span class="svc-check-mark">✓</span></div>
+        <div class="svc-info">
+          <div class="svc-top">
+            <span class="svc-name">{{ s.name }}{% if is_basic %} <span class="svc-default-badge">Default</span>{% endif %}</span>
+            <span class="svc-price">{{ (s.price|float*100)|round(0)|int }} LEK {% if is_basic %}(një herë){% else %}/ditë{% endif %}</span>
+          </div>
+          {% if s.description %}<div class="svc-desc">{{ s.description }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+      {% if packages %}
+      <div class="svc-group-label">Paketa</div>
+      {% for s in packages %}
+      <div class="svc-card" id="svc-{{ s.id }}"
+           data-svc-id="{{ s.id }}" data-svc-price="{{ s.price }}" data-svc-name="{{ s.name }}" data-svc-onetime="0"
+           onclick="saToggleService(this)">
+        <input type="checkbox" name="service_id" value="{{ s.id }}" style="display:none">
+        <div class="svc-check-box"><span class="svc-check-mark">✓</span></div>
+        <div class="svc-info">
+          <div class="svc-top">
+            <span class="svc-name">{{ s.name }}</span>
+            <span class="svc-price">{{ (s.price|float*100)|round(0)|int }} LEK/ditë</span>
+          </div>
+          {% if s.description %}<div class="svc-desc">{{ s.description }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- EKSTRA -->
+    <div class="sa-card">
+      <div class="section-title">⚙️ Opsione Shtesë</div>
+      <label style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:8px;">Kilometrat</label>
+      <div class="extra-grid">
+        <div class="extra-card selected" id="extra-km-limited" onclick="saSelectKm('limited')">
+          <input type="radio" name="km_option" value="limited" checked style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg></div>
+          <div class="extra-name">150 km / ditë</div>
+          <div class="extra-price free">Falas</div>
+        </div>
+        <div class="extra-card" id="extra-km-unlimited" onclick="saSelectKm('unlimited')">
+          <input type="radio" name="km_option" value="unlimited" style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+          <div class="extra-name">Km Pa Limit</div>
+          <div class="extra-price" id="km-unlimited-price">{% for s in services if s.name in ['Km Pa Limit','Unlimited Km'] %}{{ (s.price|float*100)|round(0)|int }} LEK/ditë{% else %}550 LEK/ditë{% endfor %}</div>
+        </div>
+      </div>
+      <label style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin:14px 0 8px;">Shërbime</label>
+      <div class="extra-grid">
+        <div class="extra-card" id="extra-childseat" onclick="saToggleExtra('childseat',this)">
+          <input type="checkbox" name="extra_childseat" value="1" style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v7M9 14h6"/><path d="M9 21v-4M15 21v-4"/></svg></div>
+          <div class="extra-name">Karrige Fëmijësh</div>
+          <div class="extra-price">{% for s in services if s.name in ['Sixholi Fëmijëve','Sixholi i Fëmijëve','Karrige Fëmijësh','Child Seat'] %}{{ (s.price|float*100)|round(0)|int }} LEK/ditë{% else %}500 LEK/ditë{% endfor %}</div>
+        </div>
+        <div class="extra-card" id="extra-driver2" onclick="saToggleExtra('driver2',this)">
+          <input type="checkbox" name="extra_driver2" value="1" style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="extra-name">Shofer i Dytë</div>
+          <div class="extra-price">{% for s in services if s.name in ['Shofer i Dytë','Second Driver'] %}{{ (s.price|float*100)|round(0)|int }} LEK{% else %}4,400 LEK{% endfor %}</div>
+        </div>
+        <div class="extra-card" id="extra-carwash" onclick="saToggleExtra('carwash',this)">
+          <input type="checkbox" name="extra_carwash" value="1" style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></div>
+          <div class="extra-name">Larje Makine</div>
+          <div class="extra-price" id="carwash-price">{% for s in services if s.name in ['Larje Makine','Car Wash'] %}{{ (s.price|float*100)|round(0)|int }} LEK{% else %}1,000 LEK{% endfor %}</div>
+        </div>
+        <div class="extra-card" id="extra-crossborder" onclick="saToggleExtra('crossborder',this)">
+          <input type="checkbox" name="extra_crossborder" value="1" style="display:none">
+          <div class="extra-icon-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <div class="extra-name">Kalim Kufiri</div>
+          <div class="extra-price">{% for s in services if s.name in ['Kalim Kufiri','Cross Border'] %}{{ (s.price|float*100)|round(0)|int }} LEK{% else %}4,000 LEK{% endfor %}</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /LEFT -->
+
+  <!-- ════ RIGHT — SUMMARY ════ -->
+  <div style="position:sticky;top:80px;display:flex;flex-direction:column;gap:14px">
+
+    <div class="sa-card">
+      <div class="section-title">⚙️ Statusi</div>
+      <div class="sa-field">
+        <label>Statusi i Rezervimit</label>
+        <select name="status">
+          <option value="paid" selected>💰 Paid</option>
+          <option value="confirmed">✅ Confirmed</option>
+          <option value="pending">⏳ Pending</option>
+          <option value="cash">💵 Cash</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sa-card">
+      <div class="section-title">💰 Përmbledhja</div>
+      <div class="price-card">
+        <div class="price-row"><span>Çmimi/ditë</span><span id="s-price-day">—</span></div>
+        <div class="price-row"><span>Ditë</span><span id="s-days">—</span></div>
+        <div class="price-row"><span>Makina</span><span id="s-car-total">—</span></div>
+        <div class="price-row" id="s-svc-row" style="display:none"><span>Sigurim</span><span id="s-svc-total">—</span></div>
+        <div class="price-row" id="s-ext-row" style="display:none"><span>Ekstra</span><span id="s-ext-total">—</span></div>
+        <div class="price-row" id="s-pickup-row" style="display:none"><span>Pickup</span><span id="s-pickup-fee">—</span></div>
+        <div class="price-row" id="s-dropoff-row" style="display:none"><span>Dropoff</span><span id="s-dropoff-fee">—</span></div>
+        <div class="price-row" style="border-top:1px solid var(--border);margin-top:6px;padding-top:10px">
+          <span style="font-weight:700;color:#fff">TOTAL</span>
+          <span class="price-total" id="s-total">—</span>
+        </div>
+      </div>
+
+      <div id="sa-deposit-note" class="deposit-note hidden">
+        ⚠️ &nbsp;Pa sigurim → klienti lë <strong>40,000 LEK</strong> depozitë cash.
+      </div>
+
+      <div class="sa-field" style="margin-top:12px">
+        <label>Total Manual (opsional)</label>
+        <input type="number" name="manual_total" placeholder="Lë bosh për auto" step="0.01" min="0">
+      </div>
+    </div>
+
+    <div class="sa-card">
+      <div class="section-title">📝 Shënime</div>
+      <div class="sa-field">
+        <textarea name="notes" rows="3" placeholder="Shënime për rezervimin..."></textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="sa-btn btn-orange" style="width:100%;padding:13px;font-size:14px;justify-content:center">✅ Krijo Rezervimin</button>
+    <input type="hidden" name="computed_total" id="computed_total" value="0">
+    <a href="/superadmin/reservations" class="sa-btn btn-ghost" style="width:100%;justify-content:center">Anulo</a>
+
+  </div><!-- /RIGHT -->
+
+</div>
+</form>
+
+<!-- ── HOTEL MODAL ── -->
+<div class="sa-hotel-overlay" id="saHotelOverlay" onclick="saCloseHotelModal(event)">
+  <div class="sa-hotel-modal">
+    <div class="sa-hm-header">
+      <button class="sa-hm-close" onclick="saCloseHotelModalBtn()">✕</button>
+      <div class="sa-hm-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="sa-hm-title" id="saHotelTitle">Vendos Lokacionin</div>
+      <div class="sa-hm-sub">Shkruaj adresën — sistemi llogarit distancën dhe tarifën automatikisht.</div>
+    </div>
+    <div class="sa-hm-body">
+      <div class="sa-hm-field"><label>Emri i Hotelit / Vendndodhjes</label><input type="text" id="saHotelName" placeholder="p.sh. Hotel Adriatik" autocomplete="off"></div>
+      <div class="sa-hm-field"><label>Adresa e Plotë *</label><input type="text" id="saHotelAddress" placeholder="p.sh. Autostrada Tiranë-Durrës Km 7" autocomplete="off" oninput="saOnAddressInput()"></div>
+      <div class="sa-hm-field"><label>Detaje Shtesë</label><textarea id="saHotelNotes" rows="2" placeholder="p.sh. Hyrja kryesore..."></textarea></div>
+      <div class="sa-hm-tariff">🛣️ &nbsp;Tarifa: <strong style="color:var(--orange);margin-left:4px;">100 LEK/km</strong> nga zyra (Durrës)</div>
+      <div class="sa-dist-box" id="saDistBox"></div>
+      <button class="sa-hm-confirm" onclick="saConfirmHotelLocation()">✓ Konfirmo Lokacionin</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Çmimet e ekstrave nga DB
+var SA_KM_FEE       = {% for s in services if s.name in ['Km Pa Limit','Unlimited Km'] %}{{ (s.price|float*100)|round(0)|int }}{% else %}550{% endfor %};
+var SA_CHILDSEAT_FEE= {% for s in services if s.name in ['Sixholi Fëmijëve','Sixholi i Fëmijëve','Karrige Fëmijësh','Child Seat'] %}{{ (s.price|float*100)|round(0)|int }}{% else %}500{% endfor %};
+var SA_DRIVER2_FEE  = {% for s in services if s.name in ['Shofer i Dytë','Second Driver'] %}{{ (s.price|float*100)|round(0)|int }}{% else %}4400{% endfor %};
+var SA_CARWASH_FEE  = {% for s in services if s.name in ['Larje Makine','Car Wash'] %}{{ (s.price|float*100)|round(0)|int }}{% else %}1000{% endfor %};
+var SA_CROSS_FEE    = {% for s in services if s.name in ['Kalim Kufiri','Cross Border'] %}{{ (s.price|float*100)|round(0)|int }}{% else %}4000{% endfor %};
+
+// ─── GLOBALS ───────────────────────────────────────────────────────────────
+var SA_EUR = 100;
+var saCarPricePerDay = 0, saCarBaseLek = 0, saCarSeasonalLek = 0;
+var saSelectedDays = 0;
+var saCurrentKm = 'limited', saKmFeeLek = 0;
+var saDriver2Fee = 0, saChildseatFee = 0, saChildseatSel = false;
+var saCarwashFee = 0, saCrossborderFee = 0;
+var saPickupFeeLek = 0, saDropoffFeeLek = 0, saDeliveryLek = 0;
+var saSvcPrices = {}, saSvcNames = {};
+var saBookedSet = new Set();
+var fpSa;
+
+// ─── SEASONAL RULE ──────────────────────────────────────────────────────────
+{% if seasonal_rule %}
+var SA_SEAS_START_M = {{ seasonal_rule.start_month }};
+var SA_SEAS_START_D = {{ seasonal_rule.start_day }};
+var SA_SEAS_END_M   = {{ seasonal_rule.end_month }};
+var SA_SEAS_END_D   = {{ seasonal_rule.end_day }};
+var SA_HAS_SEASON   = true;
+{% else %}
+var SA_SEAS_START_M = 0, SA_SEAS_START_D = 0, SA_SEAS_END_M = 0, SA_SEAS_END_D = 0;
+var SA_HAS_SEASON   = false;
+{% endif %}
+
+function saIsInSeason(dateStr) {
+  if (!SA_HAS_SEASON || !dateStr || saCarSeasonalLek <= 0) return false;
+  var d = new Date(dateStr), year = d.getFullYear();
+  var ss = new Date(year, SA_SEAS_START_M - 1, SA_SEAS_START_D);
+  var se = new Date(year, SA_SEAS_END_M   - 1, SA_SEAS_END_D);
+  if (se < ss) se = new Date(year + 1, SA_SEAS_END_M - 1, SA_SEAS_END_D);
+  return d >= ss && d <= se;
+}
+
+function saUpdateSeasonalPrice(startStr, endStr) {
+  var isSeas = SA_HAS_SEASON && saCarSeasonalLek > 0 && (saIsInSeason(startStr) || saIsInSeason(endStr));
+  saCarPricePerDay = isSeas ? saCarSeasonalLek : saCarBaseLek;
+  // Shfaq badge sezonal
+  var badge = document.getElementById('sa-seasonal-badge');
+  if (badge) badge.style.display = isSeas ? 'inline' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  saInitDatePicker([]);
+});
+
+// ─── DATE PICKER ───────────────────────────────────────────────────────────
+function saInitDatePicker(disabled) {
+  if (fpSa) fpSa.destroy();
+  fpSa = flatpickr('#sa-date-picker', {
+    mode: 'range', dateFormat: 'Y-m-d',
+    locale: flatpickr.l10ns.sq,
+    minDate: 'today', disable: disabled,
+    onChange: function(dates) {
+      if (dates.length === 2) {
+        var sd = dates[0].toISOString().split('T')[0];
+        var ed = dates[1].toISOString().split('T')[0];
+        document.getElementById('start-date').value = sd;
+        document.getElementById('end-date').value   = ed;
+        var base = Math.round((dates[1] - dates[0]) / 86400000);
+        saUpdateSeasonalPrice(sd, ed);
+        saSelectedDays = saCalcDaysTime(base);
+        saUpdateCarwashLabel();
+        saUpdateSummary();
+        document.getElementById('days-info').innerHTML =
+          '<span id="sa-seasonal-badge" style="display:' + (saCarSeasonalLek > 0 && (saIsInSeason(sd)||saIsInSeason(ed)) ? 'inline':'none') + ';background:linear-gradient(135deg,#ff9800,#ff6d00);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;margin-right:6px;">☀️ SEZON</span>' +
+          '📅 ' + saSelectedDays + ' ditë × ' + saCarPricePerDay.toLocaleString() + ' LEK = ' + (saCarPricePerDay * saSelectedDays).toLocaleString() + ' LEK';
+      }
+    },
+    onDayCreate: function(dObj, dStr, fp, dayElem) {
+      var ds = dayElem.dateObj ? dayElem.dateObj.toISOString().split('T')[0] : null;
+      if (ds && saBookedSet.has(ds)) { dayElem.classList.add('booked-day'); dayElem.title = 'E zënë'; }
+    }
+  });
+}
+
+function saCalcDaysTime(base) {
+  var pt = document.getElementById('sa-pickup-time');
+  var dt = document.getElementById('sa-dropoff-time');
+  if (!pt || !dt || !pt.value || !dt.value) return base + 1;
+  var pm = pt.value.split(':').map(Number), dm = dt.value.split(':').map(Number);
+  return (dm[0]*60+dm[1]) > (pm[0]*60+pm[1]) ? base + 1 : base;
+}
+
+// ─── CAR CHANGE ────────────────────────────────────────────────────────────
+function onCarChange(carId) {
+  document.getElementById('sa-date-picker').value = '';
+  document.getElementById('start-date').value = '';
+  document.getElementById('end-date').value   = '';
+  document.getElementById('days-info').textContent = '';
+  saSelectedDays = 0; saCarPricePerDay = 0;
+  saBookedSet = new Set();
+  saUpdateSummary();
+  if (!carId) return;
+
+  var opt = document.querySelector('#car-select option[value="' + carId + '"]');
+  if (opt) {
+    saCarBaseLek     = parseInt(opt.dataset.priceLek)    || 0;
+    saCarSeasonalLek = parseInt(opt.dataset.seasonalLek) || 0;
+    saCarPricePerDay = saCarBaseLek;
+  }
+
+  var info = document.getElementById('car-booked-info');
+  info.style.display = ''; info.textContent = '⏳ Duke ngarkuar datat e rezervuara...'; info.style.color = 'var(--muted)';
+
+  fetch('/superadmin/new-reservation/booked-dates/' + carId)
+    .then(function(r){ return r.json(); })
+    .then(function(dates) {
+      saBookedSet = new Set();
+      dates.forEach(function(r) {
+        var cur = new Date(r.from), end = new Date(r.to);
+        while (cur <= end) { saBookedSet.add(cur.toISOString().split('T')[0]); cur.setDate(cur.getDate()+1); }
+      });
+      saInitDatePicker(dates.map(function(d){ return {from:d.from,to:d.to}; }));
+      info.textContent = dates.length ? '⚠️ ' + dates.length + ' periudhë të rezervuara (të kuqe)' : '✅ Makina është e lirë';
+      info.style.color = dates.length ? 'var(--yellow)' : 'var(--green)';
+    })
+    .catch(function(){ info.textContent = ''; info.style.display = 'none'; });
+}
+
+// ─── LOCATION CARDS ────────────────────────────────────────────────────────
+function saSelectLoc(side, name, slug, feeLek) {
+  document.querySelectorAll('#' + side + '-grid .sa-loc-card').forEach(function(c){ c.classList.remove('selected'); });
+  var card = document.getElementById('loc-' + side + '-' + slug);
+  if (card) card.classList.add('selected');
+  document.getElementById(side + '_location_val').value = name;
+  document.getElementById(side + '_service_val').value  = slug; // shkruaj PARA se të lexosh
+
+  // Lexo të dyja sluget PASI u shkrua e reja
+  var pSlug = document.getElementById('pickup_service_val').value;
+  var dSlug = document.getElementById('dropoff_service_val').value;
+  var bothAirport = pSlug === 'airport' && dSlug === 'airport';
+
+  // Cakto tarifat
+  if (bothAirport) {
+    saPickupFeeLek  = 1500;
+    saDropoffFeeLek = 1500;
+  } else {
+    if (pSlug === 'airport') saPickupFeeLek  = 2000;
+    if (dSlug === 'airport') saDropoffFeeLek = 2000;
+    // Nëse side aktual nuk është airport, vendos feeLek nga DB
+    if (side === 'pickup'  && slug !== 'airport') saPickupFeeLek  = feeLek;
+    if (side === 'dropoff' && slug !== 'airport') saDropoffFeeLek = feeLek;
+  }
+
+  saUpdateAirportBadges(bothAirport);
+  saDeliveryLek = saPickupFeeLek + saDropoffFeeLek;
+
+  var banner = document.getElementById('sa-delivery-banner');
+  if (saDeliveryLek > 0) {
+    var parts = [];
+    if (saPickupFeeLek  > 0) parts.push('Marrja: '     + saPickupFeeLek.toLocaleString()  + ' LEK');
+    if (saDropoffFeeLek > 0) parts.push('Dorëzimi: ' + saDropoffFeeLek.toLocaleString() + ' LEK');
+    banner.textContent = parts.join(' + ') + ' = ' + saDeliveryLek.toLocaleString() + ' LEK tarifa lokacioni';
+    banner.style.display = 'block';
+  } else { banner.style.display = 'none'; }
+  saUpdateSummary();
+}
+
+function saUpdateAirportBadges(both) {
+  ['pickup','dropoff'].forEach(function(side) {
+    var card = document.getElementById('loc-'+side+'-airport');
+    if (!card) return;
+    var feeEl = card.querySelector('.sa-loc-fee');
+    if (feeEl && card.classList.contains('selected')) feeEl.textContent = both ? '1,500 LEK' : '2,000 LEK';
+  });
+}
+
+// ─── SERVICES ──────────────────────────────────────────────────────────────
+function saToggleService(el) {
+  var id = Number(el.dataset.svcId), price = Number(el.dataset.svcPrice), name = el.dataset.svcName;
+  if (!name || name.toLowerCase() === 'basic') return;
+
+  var isFC = name.toLowerCase().replace(/[-–—_]+/g,' ').trim().indexOf('full casco') !== -1;
+  var basicCard = document.querySelector('.svc-card[data-svc-name="Basic"], .svc-card[data-svc-name="basic"]');
+  var wasSelected = el.classList.contains('selected');
+
+  document.querySelectorAll('.svc-card').forEach(function(c) {
+    if ((c.dataset.svcName||'').toLowerCase() === 'basic') return;
+    c.classList.remove('selected');
+    var inp = c.querySelector('input[type="checkbox"]'); if (inp) inp.checked = false;
+  });
+  saSvcPrices = {}; saSvcNames = {};
+
+  if (!wasSelected) {
+    if (basicCard) { basicCard.classList.remove('selected'); var bi = basicCard.querySelector('input'); if (bi) bi.checked = false; }
+    el.classList.add('selected'); var cb = el.querySelector('input[type="checkbox"]'); if (cb) cb.checked = true;
+    saSvcPrices[id] = price; saSvcNames[id] = name;
+    if (isFC) {
+      document.getElementById('extra-km-limited').classList.remove('selected');
+      document.getElementById('extra-km-unlimited').classList.add('selected');
+      document.querySelector('input[name="km_option"][value="unlimited"]').checked = true;
+      saCurrentKm = 'unlimited'; saKmFeeLek = 0;
+      var kp = document.getElementById('km-unlimited-price');
+      if (kp) { kp.textContent = 'Falas'; kp.className = 'extra-price free'; kp.setAttribute('data-fc','1'); }
+    } else {
+      var kp2 = document.getElementById('km-unlimited-price');
+      if (kp2 && kp2.getAttribute('data-fc')) saSelectKm('limited');
+    }
+  } else {
+    if (basicCard) {
+      basicCard.classList.add('selected'); var bi2 = basicCard.querySelector('input'); if (bi2) bi2.checked = true;
+      saSvcPrices[Number(basicCard.dataset.svcId)] = Number(basicCard.dataset.svcPrice);
+      saSvcNames[Number(basicCard.dataset.svcId)]  = basicCard.dataset.svcName;
+    }
+    if (isFC) saSelectKm('limited');
+  }
+  saUpdateSummary();
+}
+
+// ─── EXTRAS ────────────────────────────────────────────────────────────────
+function saSelectKm(type) {
+  document.getElementById('extra-km-limited').classList.remove('selected');
+  document.getElementById('extra-km-unlimited').classList.remove('selected');
+  document.getElementById('extra-km-' + type).classList.add('selected');
+  document.querySelector('input[name="km_option"][value="' + type + '"]').checked = true;
+  saCurrentKm = type; saKmFeeLek = type === 'unlimited' ? SA_KM_FEE : 0;
+  var kp = document.getElementById('km-unlimited-price');
+  if (kp && kp.getAttribute('data-fc')) { kp.removeAttribute('data-fc'); kp.className = 'extra-price'; kp.textContent = '550 LEK/ditë'; }
+  saUpdateSummary();
+}
+
+function saToggleExtra(type, el) {
+  var cb = el.querySelector('input[type="checkbox"]');
+  if (el.classList.contains('selected')) {
+    el.classList.remove('selected'); if (cb) cb.checked = false;
+    if (type==='driver2')     saDriver2Fee     = 0;
+    if (type==='childseat')   { saChildseatSel = false; saChildseatFee = 0; }
+    if (type==='carwash')     saCarwashFee     = 0;
+    if (type==='crossborder') saCrossborderFee = 0;
+  } else {
+    el.classList.add('selected'); if (cb) cb.checked = true;
+    if (type==='driver2')     saDriver2Fee     = SA_DRIVER2_FEE;
+    if (type==='childseat')   { saChildseatSel = true; saChildseatFee = SA_CHILDSEAT_FEE; }
+    if (type==='carwash')     saCarwashFee     = saSelectedDays >= 5 ? 0 : SA_CARWASH_FEE;
+    if (type==='crossborder') saCrossborderFee = SA_CROSS_FEE;
+  }
+  saUpdateSummary();
+}
+
+function saUpdateCarwashLabel() {
+  var el = document.getElementById('carwash-price'); if (!el) return;
+  if (saSelectedDays >= 5) { el.textContent = 'Falas'; el.className = 'extra-price free'; }
+  else { el.textContent = '1,000 LEK'; el.className = 'extra-price'; }
+  var cwCard = document.getElementById('extra-carwash');
+  if (cwCard && cwCard.classList.contains('selected')) saCarwashFee = saSelectedDays >= 5 ? 0 : SA_CARWASH_FEE;
+}
+
+// ─── AGE ───────────────────────────────────────────────────────────────────
+function saCheckAge(val) {
+  var age = parseInt(val), box = document.getElementById('sa-age-alert'); if (!box) return;
+  if (!val || isNaN(age)) { box.style.display = 'none'; return; }
+  if (age < 21) {
+    box.style.cssText = 'display:block;background:rgba(220,53,69,.07);border:1px solid rgba(220,53,69,.25);color:#c0392b;border-radius:8px;padding:10px 14px;font-size:12px;margin-top:6px;';
+    box.textContent = '⚠️ Shoferi nën 21 vjeç — mund të kërkohet tarifë shtesë.';
+  } else { box.style.display = 'none'; }
+}
+
+// ─── INSURANCE ─────────────────────────────────────────────────────────────
+function saHasInsurance() {
+  return Object.keys(saSvcNames).some(function(id){ return (saSvcNames[id]||'').toLowerCase() !== 'basic'; });
+}
+
+// ─── SUMMARY ───────────────────────────────────────────────────────────────
+function saUpdateSummary() {
+  if (saSelectedDays <= 0 || saCarPricePerDay <= 0) return;
+  var carTotal = saCarPricePerDay * saSelectedDays;
+  var svcTotal = 0;
+  Object.keys(saSvcPrices).forEach(function(id) {
+    var card = document.getElementById('svc-' + id);
+    var oneTime = card && card.dataset.svcOnetime === '1';
+    svcTotal += Math.round(saSvcPrices[id] * SA_EUR) * (oneTime ? 1 : saSelectedDays);
+  });
+  var kmTotal  = saKmFeeLek * saSelectedDays;
+  var csTotal  = saChildseatFee * saSelectedDays;
+  var extTotal = kmTotal + saDriver2Fee + csTotal + saCarwashFee + saCrossborderFee;
+  var grandTotal = carTotal + svcTotal + extTotal + saDeliveryLek;
+
+  document.getElementById('s-price-day').textContent  = saCarPricePerDay.toLocaleString() + ' LEK';
+  document.getElementById('s-days').textContent        = saSelectedDays + ' ditë';
+  document.getElementById('s-car-total').textContent   = carTotal.toLocaleString() + ' LEK';
+  document.getElementById('s-total').textContent       = grandTotal.toLocaleString() + ' LEK';
+
+  var sr = document.getElementById('s-svc-row'); sr.style.display = svcTotal > 0 ? '' : 'none';
+  document.getElementById('s-svc-total').textContent = svcTotal.toLocaleString() + ' LEK';
+
+  var er = document.getElementById('s-ext-row'); er.style.display = extTotal > 0 ? '' : 'none';
+  var ep = [];
+  if (kmTotal > 0)         ep.push('Km: '      + kmTotal.toLocaleString());
+  if (saDriver2Fee > 0)    ep.push('Shofer 2: ' + saDriver2Fee.toLocaleString());
+  if (csTotal > 0)         ep.push('Karrige: '  + csTotal.toLocaleString());
+  if (saCarwashFee > 0)    ep.push('Larje: '    + saCarwashFee.toLocaleString());
+  if (saCrossborderFee>0)  ep.push('Kufi: '     + saCrossborderFee.toLocaleString());
+  document.getElementById('s-ext-total').textContent = ep.join(' + ') + (ep.length ? ' LEK' : '');
+
+  document.getElementById('s-pickup-row').style.display  = saPickupFeeLek  > 0 ? '' : 'none';
+  document.getElementById('s-dropoff-row').style.display = saDropoffFeeLek > 0 ? '' : 'none';
+  document.getElementById('s-pickup-fee').textContent    = saPickupFeeLek.toLocaleString()  + ' LEK';
+  document.getElementById('s-dropoff-fee').textContent   = saDropoffFeeLek.toLocaleString() + ' LEK';
+
+  var dn = document.getElementById('sa-deposit-note');
+  if (dn) dn.className = 'deposit-note' + (saHasInsurance() ? ' hidden' : '');
+
+  // Dërgon totalin e llogaritur te server-i
+  var ct = document.getElementById('computed_total');
+  if (ct) ct.value = grandTotal;
+}
+
+// ─── FORM SUBMIT ───────────────────────────────────────────────────────────
+document.getElementById('saResForm').addEventListener('submit', function(e) {
+  var pService = document.getElementById('pickup_service_val').value;
+  var dService = document.getElementById('dropoff_service_val').value;
+  if (pService === 'hotel') {
+    var pc = document.getElementById('loc-pickup-hotel');
+    if (!pc || !pc.classList.contains('hotel-confirmed')) { e.preventDefault(); saOpenHotelModal('pickup'); return false; }
+  }
+  if (dService === 'hotel') {
+    var dc = document.getElementById('loc-dropoff-hotel');
+    if (!dc || !dc.classList.contains('hotel-confirmed')) { e.preventDefault(); saOpenHotelModal('dropoff'); return false; }
+  }
+});
+
+// ─── HOTEL MODAL ───────────────────────────────────────────────────────────
+var _saHotelSide = null, saHotelLocs = {pickup:null,dropoff:null}, _saCalcFee = null;
+var SA_OFFICE_LAT = 41.3175, SA_OFFICE_LNG = 19.4558;
+
+function saOpenHotelModal(side) {
+  _saHotelSide = side; _saCalcFee = null; saClearDist();
+  var hl = saHotelLocs[side];
+  document.getElementById('saHotelName').value    = hl ? (hl.name||'')    : '';
+  document.getElementById('saHotelAddress').value = hl ? (hl.address||'') : '';
+  document.getElementById('saHotelNotes').value   = hl ? (hl.notes||'')   : '';
+  if (hl && hl.fee !== undefined) { _saCalcFee = hl.fee; saShowDist('warn', (hl.km||'?') + ' km nga zyra', hl.fee); }
+  document.getElementById('saHotelTitle').textContent = side === 'pickup' ? 'Lokacioni i Marrjes' : 'Lokacioni i Dorëzimit';
+  document.getElementById('saHotelOverlay').classList.add('active');
+  setTimeout(function(){ document.getElementById('saHotelName').focus(); }, 260);
+  document.addEventListener('keydown', saHotelEsc);
+}
+function saCloseHotelModal(e){ if(e && e.target!==document.getElementById('saHotelOverlay')) return; _saCloseOv(); }
+function saCloseHotelModalBtn(){ _saCloseOv(); }
+function _saCloseOv(){ document.getElementById('saHotelOverlay').classList.remove('active'); document.removeEventListener('keydown',saHotelEsc); _saHotelSide=null; }
+function saHotelEsc(e){ if(e.key==='Escape') _saCloseOv(); }
+
+function saClearDist(){ var b=document.getElementById('saDistBox'); if(b){b.className='sa-dist-box';b.style.display='none';b.innerHTML='';} _saCalcFee=null; }
+function saShowDist(type,text,fee){
+  var b=document.getElementById('saDistBox'); if(!b) return;
+  b.style.display=''; b.className='sa-dist-box '+type;
+  var ic={success:'✅',warn:'📍',error:'❌',loading:''};
+  var fh=(fee!=null)?'<span class="sa-dist-fee"> → '+fee.toLocaleString()+' LEK</span>':'';
+  if(type==='loading') b.innerHTML='<div class="sa-spin"></div><span>'+text+'</span>';
+  else b.innerHTML='<span>'+(ic[type]||'')+'</span><span style="flex:1">'+text+fh+'</span>';
+}
+
+var _saDistTmr=null;
+function saOnAddressInput(){
+  _saCalcFee=null; clearTimeout(_saDistTmr);
+  var a=document.getElementById('saHotelAddress').value.trim();
+  if(!a){saClearDist();return;}
+  saShowDist('loading','Duke llogaritur...');
+  _saDistTmr=setTimeout(saCalcDist,650);
+}
+
+async function saCalcDist(){
+  var addr=document.getElementById('saHotelAddress').value.trim();
+  if(!addr){saClearDist();return;}
+  saShowDist('loading','Duke llogaritur distancën...');
+  function hav(a,b,c,d){var R=6371,dL=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180,x=Math.sin(dL/2)*Math.sin(dL/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dl/2)*Math.sin(dl/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+  function finish(km,est){
+    var fee=km*100; _saCalcFee=fee;
+    saHotelLocs[_saHotelSide]=saHotelLocs[_saHotelSide]||{};
+    saHotelLocs[_saHotelSide].km=km; saHotelLocs[_saHotelSide].fee=fee;
+    saShowDist('warn',(est?'~':'')+km+' km nga zyra',fee);
+  }
+  var lat=null,lng=null;
+  try{ var r=await fetch('/api/geocode?address='+encodeURIComponent(addr)); if(r.ok){var d=await r.json();if(d&&d.lat){lat=parseFloat(d.lat);lng=parseFloat(d.lng);}} }catch(e){}
+  if(lat===null){
+    try{ var nr=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=al&q='+encodeURIComponent(addr),{headers:{'User-Agent':'Rental13/1.0'}});var nd=await nr.json();if(nd&&nd.length){lat=parseFloat(nd[0].lat);lng=parseFloat(nd[0].lon);} }catch(e){}
+  }
+  if(lat===null){saShowDist('error','Adresa nuk u gjet.');return;}
+  try{
+    var c=new AbortController(),t=setTimeout(function(){c.abort();},5000);
+    var or=await fetch('https://router.project-osrm.org/route/v1/driving/'+SA_OFFICE_LNG+','+SA_OFFICE_LAT+';'+lng+','+lat+'?overview=false',{signal:c.signal});
+    clearTimeout(t);var od=await or.json();
+    if(od&&od.routes&&od.routes.length){finish(Math.round(od.routes[0].legs[0].distance/1000),false);return;}
+  }catch(e){}
+  finish(Math.round(hav(SA_OFFICE_LAT,SA_OFFICE_LNG,lat,lng)*1.3),true);
+}
+
+function saConfirmHotelLocation(){
+  var name=document.getElementById('saHotelName').value.trim();
+  var addr=document.getElementById('saHotelAddress').value.trim();
+  var notes=document.getElementById('saHotelNotes').value.trim();
+  if(!addr){ var ai=document.getElementById('saHotelAddress'); ai.style.borderColor='var(--red)'; setTimeout(function(){ai.style.borderColor='';},1800); return; }
+  var fee=(_saCalcFee!==null)?_saCalcFee:0, side=_saHotelSide;
+  var full='Hotel'+(name?': '+name:'')+(addr?', '+addr:'')+(notes?' ('+notes+')':'');
+  saHotelLocs[side]={name:name,address:addr,notes:notes,full:full,fee:fee};
+  document.querySelectorAll('#'+side+'-grid .sa-loc-card').forEach(function(c){c.classList.remove('selected','hotel-confirmed');});
+  var card=document.getElementById('loc-'+side+'-hotel');
+  if(card) card.classList.add('selected','hotel-confirmed');
+  var badge=document.getElementById(side+'-hotel-badge'); if(badge) badge.textContent=name||addr;
+  var feeLbl=document.getElementById(side+'-hotel-fee'); if(feeLbl) feeLbl.textContent=fee>0?'+'+fee.toLocaleString()+' LEK':'Falas';
+  document.getElementById(side+'_location_val').value=full;
+  document.getElementById(side+'_service_val').value='hotel';
+  if(side==='pickup') saPickupFeeLek=fee; else saDropoffFeeLek=fee;
+  saDeliveryLek=saPickupFeeLek+saDropoffFeeLek;
+  var banner=document.getElementById('sa-delivery-banner');
+  if(saDeliveryLek>0){banner.textContent='Tarifa lokacioni: '+saDeliveryLek.toLocaleString()+' LEK';banner.style.display='block';}else{banner.style.display='none';}
+  saUpdateSummary(); _saCloseOv();
+}
+
+// ─── INIT BASIC ─────────────────────────────────────────────────────────────
+(function(){
+  var basicCard=document.querySelector('.svc-card[data-svc-name="Basic"],.svc-card[data-svc-name="basic"]');
+  if(basicCard){saSvcPrices[Number(basicCard.dataset.svcId)]=Number(basicCard.dataset.svcPrice);saSvcNames[Number(basicCard.dataset.svcId)]=basicCard.dataset.svcName;}
+})();
+</script>
+{% endblock %}

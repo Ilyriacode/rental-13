@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preview - Primary Photos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 36px;
+        }
+        
+        .section {
+            background: white;
+            padding: 30px;
+            margin-bottom: 40px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            color: #2196F3;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        /* Car Cards Grid */
+        .cars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+        }
+        
+        .car-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .car-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .car-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-bottom: 3px solid #f0f0f0;
+            background: #e0e0e0;
+        }
+        
+        .car-card-body {
+            padding: 20px;
+        }
+        
+        .car-card h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 22px;
+        }
+        
+        .car-card p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .car-card .price {
+            display: block;
+            margin: 15px 0;
+            font-size: 24px;
+            color: #4CAF50;
+            font-weight: 700;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status.free {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .btn {
+            display: block;
+            margin-top: 15px;
+            padding: 12px;
+            background: #2196F3;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        
+        .btn:hover {
+            background: #1976D2;
+        }
+        
+        /* Admin Table */
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .admin-table thead {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .admin-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .admin-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .admin-table tbody tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .car-thumbnail {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            background: #e0e0e0;
+        }
+        
+        .no-photo {
+            width: 80px;
+            height: 60px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 24px;
+            border: 2px dashed #ddd;
+        }
+        
+        .admin-btn {
+            padding: 6px 12px;
+            margin: 0 3px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 13px;
+            display: inline-block;
+            color: white;
+        }
+        
+        .admin-btn.edit {
+            background: #2196F3;
+        }
+        
+        .admin-btn.delete {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Preview: Primary Photos Feature</h1>
+        
+        <!-- Client View Section -->
+        <div class="section">
+            <h2>🌐 Client View - /cars Page</h2>
+            <p style="margin-bottom: 20px; color: #666;">Kështu i shohin klientët makinat me fotot kryesore:</p>
+            
+            <div class="cars-grid">
+                <!-- Car 1 - With Photo -->
+                <div class="car-card">
+                    <img src="https://via.placeholder.com/400x300/4CAF50/FFFFFF?text=BMW+X5" alt="BMW X5">
+                    <div class="car-card-body">
+                        <h3>BMW X5</h3>
+                        <p>Year: 2023</p>
+                        <p>Transmission: Automatic</p>
+                        <p>Fuel: Diesel</p>
+                        <p>Seats: 5</p>
+                        <span class="price">75 €/day</span>
+                        <span class="status free">✅ Available</span>
+                        <a href="#" class="btn">Rezervo</a>
+                    </div>
+                </div>
+                
+                <!-- Car 2 - With Photo -->
+                <div class="car-card">
+                    <img src="https://via.placeholder.com/400x300/2196F3/FFFFFF?text=Mercedes+C-Class" alt="Mercedes">
+                    <div class="car-card-body">
+                        <h3>Mercedes C-Class</h3>
+                        <p>Year: 2022</p>
+                        <p>Transmission: Automatic</p>
+                        <p>Fuel: Petrol</p>
+                        <p>Seats: 5</p>
+                        <span class="price">85 €/day</span>
+                        <span class="status free">✅ Available</span>
+                        <a href="#" class="btn">Rezervo</a>
+                    </div>
+                </div>
+                
+                <!-- Car 3 - No Photo (Placeholder) -->
+                <div class="car-card">
+                    <img src="https://via.placeholder.com/400x300/999999/FFFFFF?text=No+Photo" alt="No Photo">
+                    <div class="car-card-body">
+                        <h3>Audi A4</h3>
+                        <p>Year: 2021</p>
+                        <p>Transmission: Manual</p>
+                        <p>Fuel: Diesel</p>
+                        <p>Seats: 5</p>
+                        <span class="price">65 €/day</span>
+                        <span class="status free">✅ Available</span>
+                        <a href="#" class="btn">Rezervo</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Admin View Section -->
+        <div class="section">
+            <h2>👨‍💼 Admin View - /admin/cars Page</h2>
+            <p style="margin-bottom: 20px; color: #666;">Kështu e shikon admini listën e makinave me thumbnails:</p>
+            
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Photo</th>
+                        <th>ID</th>
+                        <th>Brand</th>
+                        <th>Model</th>
+                        <th>Year</th>
+                        <th>Price/Day</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <img src="https://via.placeholder.com/80x60/4CAF50/FFFFFF?text=BMW" class="car-thumbnail" alt="BMW">
+                        </td>
+                        <td><strong>1</strong></td>
+                        <td>BMW</td>
+                        <td>X5</td>
+                        <td>2023</td>
+                        <td><strong>75 €</strong></td>
+                        <td><span class="status free">✅ Available</span></td>
+                        <td>
+                            <a href="#" class="admin-btn edit">✏️ Edit</a>
+                            <a href="#" class="admin-btn delete">🗑️ Delete</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <img src="https://via.placeholder.com/80x60/2196F3/FFFFFF?text=Merc" class="car-thumbnail" alt="Mercedes">
+                        </td>
+                        <td><strong>2</strong></td>
+                        <td>Mercedes</td>
+                        <td>C-Class</td>
+                        <td>2022</td>
+                        <td><strong>85 €</strong></td>
+                        <td><span class="status free">✅ Available</span></td>
+                        <td>
+                            <a href="#" class="admin-btn edit">✏️ Edit</a>
+                            <a href="#" class="admin-btn delete">🗑️ Delete</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="no-photo">📷</div>
+                        </td>
+                        <td><strong>3</strong></td>
+                        <td>Audi</td>
+                        <td>A4</td>
+                        <td>2021</td>
+                        <td><strong>65 €</strong></td>
+                        <td><span class="status free">✅ Available</span></td>
+                        <td>
+                            <a href="#" class="admin-btn edit">✏️ Edit</a>
+                            <a href="#" class="admin-btn delete">🗑️ Delete</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Features Info -->
+        <div class="section">
+            <h2>✨ Features</h2>
+            <ul style="line-height: 2; color: #666;">
+                <li>✅ Foto kryesore merret automatikisht nga lista (foto e parë)</li>
+                <li>✅ Placeholder "No Photo" për makina pa foto</li>
+                <li>✅ Error handling - nëse foto nuk gjendet, shfaqet placeholder</li>
+                <li>✅ Hover effects për card interaktiv</li>
+                <li>✅ Responsive design - adaptohet në mobile</li>
+                <li>✅ Thumbnail kompakt në admin (80x60px)</li>
+                <li>✅ Professional styling me box-shadow dhe transitions</li>
+                <li>✅ Status badges me ngjyra (Available/Booked)</li>
+            </ul>
+        </div>
+        
+        <!-- Technical Info -->
+        <div class="section">
+            <h2>🔧 Technical Details</h2>
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 13px;">
+                <p><strong>Database:</strong> photos column (TEXT)</p>
+                <p><strong>Format:</strong> "foto1.jpg,foto2.jpg,foto3.jpg"</p>
+                <p><strong>Primary Photo:</strong> First photo in the comma-separated list</p>
+                <p><strong>Fallback:</strong> static/images/default-car.jpg</p>
+                <p><strong>Path:</strong> static/images/cars/[filename]</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
